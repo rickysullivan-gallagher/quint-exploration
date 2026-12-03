@@ -1,14 +1,12 @@
-# Door Specification
+# Birthday Book Specification
 
 ## Module outline
 
 The whole module, as a list of areas. Each `<<<area>>>` is filled in by a
 section below, in whatever order reads best.
 
-```quint specs/door.qnt +=
-module Door {
-
-    <<<imports>>>
+```quint specs/birthdayBook.qnt +=
+module BirthdayBook {
 
     <<<constants>>>
 
@@ -29,20 +27,14 @@ module Door {
 }
 ```
 
-## Imports
-
-Other modules this spec builds on.
-
-```quint "imports"
-// TODO: import ... from "..."
-```
-
 ## Constants
 
-Parameters of the model, fixed for a given run (`const`).
+Parameters of the model, fixed for a given run (`const`). maxEntries is a pure val as it 
 
 ```quint "constants"
-// TODO: const ...
+pure val maxEntries = 100
+const names: Set[NAME]
+const dates: Set[DATE]
 ```
 
 ## Types
@@ -50,18 +42,19 @@ Parameters of the model, fixed for a given run (`const`).
 Type aliases and sum types for the domain (`type`).
 
 ```quint "types"
-// TODO: type ...
+type DATE = int
+type NAME = str
 ```
 
 ## State
 
-The state of the door module is defined in the `<<<state>>>` placeholder above.
+The state of the birthday book module is defined in the `<<<state>>>` placeholder above.
 
-It typically includes information such as whether the door is open or closed, and whether it is locked or unlocked.
+It typically includes information such as the list of people and their birthdays.
 
 ```quint "state" +=
-var isOpen: bool
-var isLocked: bool
+var known: Set[Name]
+var birthday: Name -> Date
 ```
 
 ## Functions
@@ -85,7 +78,10 @@ Properties that must hold in every reachable state (`val`, checked with `--invar
 How the state can change: `init`, then one action per operation.
 
 ```quint "actions"
-// TODO: action init = all { ... }
+action init = all {
+    maxEntries' = maxEntries,
+    known' = [],
+}
 ```
 
 ## Step
@@ -106,14 +102,14 @@ Properties over whole behaviours (`temporal`).
 
 ## Tests
 
-Tests live in their own module and file, `specs/doorTests.qnt`, which imports
-`Door`. `quint test` runs the definitions whose names end in `Test`
+Tests live in their own module and file, `specs/birthdayBookTests.qnt`, which imports
+`BirthdayBook`. `quint test` runs the definitions whose names end in `Test`
 (`run ...Test`).
 
-```quint specs/doorTests.qnt +=
-module DoorTests {
+```quint specs/birthdayBookTests.qnt +=
+module BirthdayBookTests {
 
-    import Door.* from "./door"
+    import BirthdayBook.* from "./birthdayBook"
 
     <<<tests>>>
 
