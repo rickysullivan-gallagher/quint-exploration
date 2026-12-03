@@ -1,0 +1,989 @@
+% ============================================================================
+% COMPX554 Coursework Three, Part A -- "Security System" -- 2026
+%
+% SINGLE SOURCE for the question paper and the marker copy.  Answers live in
+% \ANSWER{...} blocks.  To switch between them, comment out one of the two
+% macro blocks below and uncomment the other.
+%
+% Derived from the 2025 handout "cw3 securitySystem.tex" (S. Reeves).  The
+% requirements in section "The system" are that handout's requirements, lightly
+% edited.  What is new in 2026 is the viva-anchored assessment, the explicit
+% mark scheme, and Part 3 (the three models offered for diagnosis), which has no
+% 2025 counterpart.
+%
+% The model answer's single-door model is NOT the model given to students in
+% CW3b: that one is deliberately simpler (no alarm, no access set, log a partial
+% function).  Keep them different; CW3b says so in as many words.
+%
+% Marking scheme: see cw3a_marking.tex.
+%
+% STYLE: Waikato exam house style (waikatoexam.sty + z-eves.sty), 12pt, to match
+% cw1.tex and cw2_llm.tex.  Both style files are kept in this folder so it
+% compiles anywhere.  amsmath is loaded BEFORE z-eves (both touch \implies).
+%
+% Due 1000, Monday 5th October 2026.  Part B is due 1700, Friday 23rd October 2026.
+% ============================================================================
+
+\documentclass[12pt]{article}
+\usepackage{waikatoexam}
+\usepackage{verbatim}
+\usepackage{alltt}
+\usepackage{amsmath}
+\usepackage{z-eves}
+\usepackage{xcolor}
+\usepackage{array}
+
+\providecommand{\ie}{\mbox{\em i.e.}}
+\providecommand{\etc}{\mbox{\em etc.}}
+
+% Show answers:
+%\newcommand{\ANSWER}[1]{{\small\hfill\textbf{Answer:} #1}}
+%\newenvironment{ANSWERCODE}[1]{\begin{alltt}}{\end{alltt}}
+ %Hide answers:
+\newcommand{\ANSWER}[1]{}
+\newenvironment{ANSWERCODE}[1]{\vspace{#1}\comment}{\endcomment}
+
+\begin{document}
+\pagestyle{empty}
+\begin{center}
+  \Large COMPX554 \\
+  Coursework Three, Part A\\
+  Security System\\
+\vspace{1cm}
+\end{center}
+
+\noindent\textbf{Due (written submission):} 1000, Monday
+5\textsuperscript{th} October 2026, to the COMPX554 Moodle site. You hand in
+both the
+PDF and the \LaTeX\ source, so that I can load your model into \textsc{ProB}.
+\textbf{Vivas} (at the computer --- see the last section) run in the following
+teaching week; you will be given a slot. Part B of this coursework is issued on
+the day this part is due.\\
+
+\section*{How this coursework is assessed --- read first}
+
+This coursework has two stages, and \emph{most of the marks come from the
+second}.
+
+\begin{enumerate}
+  \item \textbf{Written preparation (20\% of CW3A).} You build the model
+        described below and write it up. This is marked out of 90 and carries a
+        fifth of the coursework grade. Its real purpose is to give you a model
+        you have actually built, checked and run, and a document you understand
+        well enough to defend.
+  \item \textbf{Viva (80\% of CW3A).} Every student attends a short individual
+        viva (about 15 minutes) \emph{at the computer, with \textsc{ProB} open}.
+        You load your own model, show it working, and change it on the spot.
+        This is where the marks are. See the final section for the format and
+        the marking rubric.
+\end{enumerate}
+
+\noindent\textbf{You are examined only on what you submit.} The viva runs on
+your own submitted model; you cannot be credited for work you did not hand in,
+and a model that will not load is a model you cannot be examined on.
+
+\section*{Academic integrity and use of AI tools}
+
+You may use any resources you like on the written preparation, \textbf{including
+LLMs and other AI tools}. There is no restriction and nothing to declare,
+because most of the marks come from the viva, which you attend on your own
+without assistance.
+
+Be aware of what this means for you. An LLM will write schemas that look
+plausible and will tell you what \textsc{ProB} is ``supposed'' to do, but in the
+viva it is the tool that decides, and you will be the one loading the model,
+driving it, and reading what it says. A model you did not build, you will not be
+able to change under questioning. Use AI to help you \emph{understand} Z and the
+tool, and then do the modelling and the runs yourself.
+
+\newpage 
+
+\section*{The system}
+
+This section gives the requirements for a security system for doors in a
+building. Several of the marks below are for noticing what it does and does not
+say.
+
+A door has its security controlled by a swipe-card system. The system consists of
+a database that records, for each user of the system, what their personal
+identification number (PIN) is, and which doors that user is allowed through.
+
+The door has two mechanisms, one on the outside (for entering the building) and
+one on the inside (for leaving the building).
+
+To use the door as an exit, a person simply needs to push the big red button
+marked ``Push To Exit''. The system unlocks the door, allowing the person to
+leave. The door remains unlocked for a certain amount of time, as given by a
+system constant. After this time the door is locked.
+
+To enter through the door, the person swipes their card and presses keys that
+correspond to their four-digit PIN. The system checks that the person has given
+the correct PIN \emph{and} that they are allowed through that particular door. If
+these two conditions are met, the system unlocks the door. The door remains
+unlocked for a certain amount of time, as given by a system constant. After this
+time the door is locked. The system also records the fact that the person
+concerned used the entry mechanism.
+
+The door's status can be determined at any time by the system, and its status
+will be exactly one of closed and locked, closed and unlocked, or open.
+
+The security system is part of a larger building management system (controlling
+lighting, heating and safety as well as security), so if the fire alarm is
+activated within the building, the door's status must be closed and unlocked or
+open.
+
+\section*{Presentation and checking}
+
+Your model must be presented in the traditional Z way as a sequence of
+paragraphs, each consisting of some English description of the feature of the
+state, or of the operations, or of the auxiliary machinery (\ie\ functions,
+global constants and so on) that you are currently considering, followed by the
+Z version of that feature. The traditional style is described in the document by
+John Wordsworth on the Moodle site. Please make sure that you follow it. That
+document also gives a quick overview of the Z ideas covered in this paper, so it
+is good revision too.
+
+Start with a description of the overall idea of the system, then introduce the
+state, its initialisation and the operations, in that order, together with any
+auxiliary definitions you need. Great importance is attached to a high-quality
+document and to a simple, elegant model that meets the requirements; a model that
+is merely large is not a good one.
+
+Check the Z using \textsc{ProB} to make sure it is syntax- and type-correct, and
+animate it. Keep the given sets small, as you are told below, or the state space
+will explode and you will not be able to demonstrate anything in the viva. State
+in your write-up which \textsc{ProB} preference settings you used; your results
+only mean something relative to them.
+
+\begin{questions}
+
+% ===========================================================================
+\item \textbf{Part 1 --- A single door} \hfill\textbf{[40 marks]}
+% ===========================================================================
+
+Build a Z model of the system described above, for a building with one door. The
+statuses a door can have, and the sets you need in order to animate the model at
+all, are given here so that your model and the fragments in Part 3 speak of the
+same types; use them throughout, and say why each of the sets is as small as it
+is.
+
+\begin{zed}
+DoorStatus ::= closed\_and\_locked | closed\_and\_unlocked | open\\
+Person ::= p1 | p2\\
+PIN ::= pin1 | pin2\\
+Time == 0 \upto 6
+\end{zed}
+
+\begin{subquestions}
+
+  \item \textbf{The state.} \Marks{8}
+        Give a state schema $Status$ describing the state of the door at any
+        moment, with an English paragraph introducing it. At this level of
+        modelling you may assume the operations are instantaneous, so every
+        observation of $Status$ always has a definite value. Your state must
+        record at least the door's status, who is registered and with what PIN,
+        who is allowed through this door, the log of entries, and the times. Say
+        which of your predicates are invariants of the system and which are
+        constraints you have merely happened to write down, and justify each one.
+
+\ANSWER{\\\\
+The statuses of the door are given to us, and we need add only a free type for
+the fire alarm, which the building management system can switch on and off.
+
+\begin{zed}
+Alarm ::= on | off
+\end{zed}
+
+The state of the door records its status and the state of the alarm; the
+register, a partial function from people to the PIN each has been given; the set
+of people allowed through this door; a log of who used the entry mechanism and
+when; and the times at which the door last locked and unlocked, together with the
+current time, which we read from a clock.
+
+\begin{schema}{Status}
+status : DoorStatus\\
+alarm : Alarm\\
+register : Person \pfun PIN\\
+access : \power Person\\
+log : Time \rel Person\\
+locked, unlocked, currentTime : Time
+\where
+access \subseteq \dom register\\
+alarm = on \implies status \neq closed\_and\_locked
+\end{schema}
+
+There are two invariants. The first says that only a registered person can be
+allowed through the door, which follows from the requirement that entry needs
+both a correct PIN and permission, since someone with permission but no PIN could
+never use the door and the state would be recording a permission that cannot be
+exercised. This invariant does real work below, in that it forces $DeletePerson$
+to withdraw access as well as the PIN. The second is the fire-alarm requirement
+transcribed directly: whenever the alarm is on, the door is not closed and
+locked.
+
+$log$ is a relation and not a partial function, since several people may use the
+entry mechanism within the same tick of our very coarse clock. Taking it as
+$Time \pfun Person$ is defensible if you say that you are modelling a clock fine
+enough that no two entries share a time, but you should say so.
+
+The given sets are kept to two elements and $Time$ to seven values so that
+\textsc{ProB} can explore the state space in a reasonable time; the log grows
+that space fastest, since it can take any of $2^{|Time \cross Person|}$ values.
+}
+
+  \item \textbf{Initialisation.} \Marks{7}
+        Give an initialisation schema, state the initialisation theorem, and
+        prove it. Say in one sentence what the theorem tells you and what it does
+        not.
+
+\ANSWER{\\\\
+Initially the door is closed and locked, the alarm is off, nobody is registered
+or has access, nothing has been logged, and all three times are zero.
+
+\begin{schema}{Init}
+Status
+\where
+status = closed\_and\_locked\\
+alarm = off\\
+register = \emptyset\\
+access = \emptyset\\
+log = \emptyset\\
+locked = unlocked = currentTime = 0
+\end{schema}
+
+The initialisation theorem is
+
+\begin{zed}
+ \exists Status @ Init
+\end{zed}
+
+\noindent and it holds. Take the binding given by the predicates of $Init$; it is
+a binding of the right type, since $\emptyset \in Person \pfun PIN$,
+$\emptyset \in \power Person$, $\emptyset \in Time \rel Person$ and $0 \in Time$.
+It satisfies the state invariants: $access = \emptyset \subseteq \dom \emptyset$,
+so the first holds, and $alarm = off$ makes the antecedent of the second false,
+so the second holds vacuously.
+
+The theorem tells you that the state invariants are consistent, so that there is
+at least one state the system can be in, which is what you need before any
+operation can be said to do anything. It does not tell you that the
+initial state is the one you intended, and it does not tell you that any
+operation is ever enabled from it.
+}
+
+  \item \textbf{Administering the register.} \Marks{8}
+        Give operations to add a person, delete a person, amend a person's PIN,
+        and grant and withdraw access to this door. Use a framing schema so that
+        each operation says only what it changes. One of these operations must do
+        something that the requirements do not mention in so many words: say
+        which, and why.
+
+\ANSWER{\\\\
+Administering the register touches neither the door nor the clock, so we frame
+that once and reuse it.
+
+\begin{schema}{UnchangedAdmin}
+\Delta Status
+\where
+status' = status\\
+alarm' = alarm\\
+log' = log\\
+locked' = locked\\
+unlocked' = unlocked\\
+currentTime' = currentTime
+\end{schema}
+
+\begin{schema}{AddPerson}
+UnchangedAdmin\\
+p? : Person\\
+pin? : PIN
+\where
+p? \notin \dom register\\
+register' = register \cup \{p? \mapsto pin?\}\\
+access' = access
+\end{schema}
+
+\begin{schema}{DeletePerson}
+UnchangedAdmin\\
+p? : Person
+\where
+p? \in \dom register\\
+register' = \{p?\} \ndres register\\
+access' = access \setminus \{p?\}
+\end{schema}
+
+\begin{schema}{AmendPerson}
+UnchangedAdmin\\
+p? : Person\\
+pin? : PIN
+\where
+p? \in \dom register\\
+register' = register \oplus \{p? \mapsto pin?\}\\
+access' = access
+\end{schema}
+
+\begin{schema}{Grant}
+UnchangedAdmin\\
+p? : Person
+\where
+p? \in \dom register\\
+register' = register\\
+access' = access \cup \{p?\}
+\end{schema}
+
+\begin{schema}{Withdraw}
+UnchangedAdmin\\
+p? : Person
+\where
+register' = register\\
+access' = access \setminus \{p?\}
+\end{schema}
+
+$DeletePerson$ is the operation doing something the requirements do not mention,
+since it withdraws access as well as removing the PIN, and the invariant
+$access \subseteq \dom register$ forces it rather than leaving it to our
+discretion. Had we written $access' = access$ there, the operation would have no
+after-state whenever the person deleted had access, \ie\ it would be silently
+disabled in the case it is meant for. An invariant which conflicts with an
+operation disables that operation; it does not repair it.
+}
+
+  \item \textbf{The door.} \Marks{12}
+        Give operations that unlock and lock the door, that handle a person
+        entering (with a report saying what happened), that handle a person
+        leaving, that put the system into its fire-alarm state and take it out
+        again, and that advance the clock. Your entry operation must be total in
+        the reports it can give, \ie\ every combination of registration, PIN and
+        access must produce some report.
+
+        One of your operations should deliberately leave a component of the
+        state unconstrained. Say which, why, and what you must therefore do at
+        every point where you use it.
+
+\ANSWER{\\\\
+The door operations leave the register and the clock alone, so again we frame
+that once. This frame deliberately says nothing about $status$, $locked$,
+$unlocked$ or $log$.
+
+\begin{schema}{UnchangedDoor}
+\Delta Status
+\where
+register' = register\\
+access' = access\\
+alarm' = alarm\\
+currentTime' = currentTime
+\end{schema}
+
+The door stays unlocked for a fixed interval, which we make a global constant.
+
+\begin{axdef}
+opening\_time : Time
+\where
+opening\_time = 1
+\end{axdef}
+
+\begin{schema}{Unlock}
+UnchangedDoor
+\where
+status = closed\_and\_locked\\
+status' = closed\_and\_unlocked\\
+unlocked' = currentTime\\
+locked' = locked
+\end{schema}
+
+$Unlock$ is the operation that does not constrain every component: it says
+nothing about $log'$. That is deliberate, because $Unlock$ is going to be
+conjoined with an operation whose business is to change the log, and a
+conjunction of two schemas that both fix $log'$ would either be redundant or, if
+they fix it differently, be unsatisfiable. The price is that $Unlock$ on its own
+is underspecified, so at every point of use we must close the frame, either by
+conjoining the operation that owns the log or by saying explicitly that the log
+does not change. Part 3(a) gives a version in which the frame is closed too
+early.
+
+\begin{schema}{Lock}
+UnchangedDoor
+\where
+status = closed\_and\_unlocked\\
+alarm = off\\
+currentTime - unlocked \geq opening\_time\\
+status' = closed\_and\_locked\\
+locked' = currentTime\\
+unlocked' = unlocked\\
+log' = log
+\end{schema}
+
+The guard $alarm = off$ is strictly redundant, since the state invariant already
+forbids an after-state in which the alarm is on and the door is closed and
+locked. It is worth writing anyway, since without it the operation is disabled
+during an alarm for a reason the reader has to reconstruct, and with it the
+reason is on the page.
+
+A person entering produces one of four reports.
+
+\begin{zed}
+Report ::= enter | invalid\_PIN | not\_registered | no\_access
+\end{zed}
+
+\begin{schema}{AllowedIn}
+UnchangedDoor\\
+p? : Person\\
+pin? : PIN\\
+r! : Report
+\where
+p? \in \dom register\\
+register~p? = pin?\\
+p? \in access\\
+log' = log \cup \{currentTime \mapsto p?\}\\
+r! = enter
+\end{schema}
+
+\begin{schema}{InvalidPIN}
+\Xi Status\\
+p? : Person\\
+pin? : PIN\\
+r! : Report
+\where
+p? \in \dom register\\
+register~p? \neq pin?\\
+r! = invalid\_PIN
+\end{schema}
+
+\begin{schema}{NotRegistered}
+\Xi Status\\
+p? : Person\\
+pin? : PIN\\
+r! : Report
+\where
+p? \notin \dom register\\
+r! = not\_registered
+\end{schema}
+
+\begin{schema}{NoAccess}
+\Xi Status\\
+p? : Person\\
+pin? : PIN\\
+r! : Report
+\where
+p? \in \dom register\\
+register~p? = pin?\\
+p? \notin access\\
+r! = no\_access
+\end{schema}
+
+$NotRegistered$ declares $pin?$ although it does not use it, and it has to,
+because the four schemas are about to be disjoined, and a disjunction of schemas
+with different signatures is a schema with the union of the signatures, in which
+the missing input is left unconstrained on that branch.
+
+\begin{zed}
+Entry \defs (AllowedIn \land Unlock) \lor InvalidPIN \lor NotRegistered \lor
+NoAccess
+\end{zed}
+
+Leaving is the same unlocking, with the log untouched, since the requirements ask
+us to record entries and say nothing about exits.
+
+\begin{zed}
+Exit \defs [Unlock | log' = log]
+\end{zed}
+
+The fire alarm unlocks the door whatever state it is in, and resetting it leaves
+the door unlocked for the system to lock in the normal way.
+
+\begin{schema}{FireAlarm}
+\Delta Status
+\where
+alarm' = on\\
+status' = closed\_and\_unlocked\\
+unlocked' = currentTime\\
+locked' = locked\\
+register' = register\\
+access' = access\\
+log' = log\\
+currentTime' = currentTime
+\end{schema}
+
+\begin{schema}{AlarmReset}
+\Delta Status
+\where
+alarm = on\\
+alarm' = off\\
+status' = status\\
+register' = register\\
+access' = access\\
+log' = log\\
+locked' = locked\\
+unlocked' = unlocked\\
+currentTime' = currentTime
+\end{schema}
+
+Finally the clock, which we advance explicitly so that we can animate it.
+
+\begin{schema}{Tick}
+\Delta Status
+\where
+currentTime + 1 \in Time\\
+currentTime' = currentTime + 1\\
+status' = status\\
+alarm' = alarm\\
+register' = register\\
+access' = access\\
+log' = log\\
+locked' = locked\\
+unlocked' = unlocked
+\end{schema}
+
+The guard $currentTime + 1 \in Time$ is there so that $Tick$ stops at the end of
+time by an explicit condition rather than by merely failing to have an
+after-state.
+}
+
+  \item \textbf{Preconditions.} \Marks{5}
+        Calculate $\pre Lock$ and $\pre Entry$, showing your working and naming
+        the rule used at each step. For $Entry$, say precisely which situation is
+        left uncovered, and whether you think that is a defect.
+
+\ANSWER{\\\\
+For $Lock$, every primed observation is fixed by an equation, so the one-point
+rule discharges the existential in one step:
+
+\begin{argue}
+\pre Lock
+\\ \defs \exists Status' @ Lock  & def.\ of $\pre$
+\\ = [Status | status = closed\_and\_unlocked \land alarm = off {}\\
+\t1 \land\ currentTime - unlocked \geq opening\_time] & one-point rule, six times
+\end{argue}
+
+The one-point rule may only be applied once we have checked that the witness
+satisfies the state invariant of $Status'$: here $alarm' = alarm = off$,
+so the fire-alarm invariant is vacuous in the after-state, and the register is
+untouched, so the access invariant carries over.
+
+For $Entry$, the precondition distributes through the disjunction, since
+$\pre (S \lor T) = \pre S \lor \pre T$:
+
+\begin{argue}
+\pre Entry
+\\ = \pre (AllowedIn \land Unlock) \lor \pre InvalidPIN \lor {}\\
+\t1 \pre NotRegistered \lor \pre NoAccess & $\pre$ over $\lor$
+\end{argue}
+
+\noindent and, writing $D$ for $[Status; p? : Person; pin? : PIN]$, these are
+
+%\begin{zed}
+\begin{argue}
+\pre (AllowedIn \land Unlock) = [D | p? \in \dom register \land register~p? = pin? \\
+\t3 \land\ p? \in access \land status = closed\_and\_locked]\\
+\pre InvalidPIN = [D | p? \in \dom register \land register~p? \neq pin?]\\
+\pre NotRegistered = [D | p? \notin \dom register]\\
+\pre NoAccess = [D | p? \in \dom register \land register~p? = pin? \land p? \notin access]
+\end{argue}
+%\end{zed}
+
+The three error branches between them cover every case in which the person is not
+entitled to come in, so the only situation left uncovered is the one in which the
+person is registered, has given the right PIN and has access to this door, but
+the door is not closed and locked, \ie\ it is already unlocked or open. $Entry$
+is therefore not total.
+
+That is a modelling decision rather than a mistake, and a defensible one, since
+it says that a valid swipe at an already-unlocked door does nothing at all, not
+even a report, which is roughly what happens when you swipe at a door somebody
+has just come through. If you want the operation total, add a fifth report, say
+$already\_open$, on a $\Xi Status$ schema guarded by
+$status \neq closed\_and\_locked$. You must not leave the case unmentioned and
+claim the operation is total.
+}
+
+\end{subquestions}
+
+% ===========================================================================
+\item \textbf{Part 2 --- More than one door} \hfill\textbf{[30 marks]}
+% ===========================================================================
+
+Now use your model of a single door to model a more realistic building that has
+several doors. The system records all the doors in the building, identifying each
+with a door identification number (DIN), and each DIN is mapped to that door's
+status, modelled by the schema you wrote in Part 1. For animation, take
+
+\begin{zed}
+DIN ::= d1 | d2
+\end{zed}
+
+\noindent The operations available on a single door are to be raised to the
+system level, so there is a system initialisation, a system-level operation to
+add a person, one to handle a person leaving via a particular door, and so on,
+together with operations to add and remove doors.
+
+This should all be modelled explicitly, \ie\ do not use promotion, since I want
+you to write as much Z as possible. Part B does the same job with promotion, and
+that comparison only works if you have first done without it.
+
+\begin{subquestions}
+
+  \item \textbf{The system state.} \Marks{8}
+        Give the system state and its initialisation. Say what you have chosen to
+        hold at the system level and what you have left inside each door, and
+        what that choice costs you.
+
+\ANSWER{\\\\
+Each DIN is mapped to a door, and a door is exactly a binding of $Status$.
+
+\begin{schema}{SysStatus}
+doors : DIN \pfun Status
+\end{schema}
+
+\begin{schema}{SysInit}
+SysStatus
+\where
+doors = \emptyset
+\end{schema}
+
+The building starts with no doors at all, which are then added one at a time; the
+alternative, requiring $\dom doors = DIN$ from the start, makes $AddDoor$ and
+$DeleteDoor$ impossible and should be rejected explicitly.
+
+Everything is held inside the door: each door carries its own register, its own
+access set, its own log and, awkwardly, its own clock. That choice keeps the
+promotion in Part B uniform, and it is the one the handout points you at, but it
+costs us two things. The registers of different doors can drift apart, so that a
+person is known at one door and not at another, which is not what the
+requirements describe, and the clocks can drift apart, which is what makes the
+ticking operation in (c) awkward. A system-wide register would need either
+binding selection on $doors$ or a separate component at the system level with an
+invariant tying the two together, and neither is comfortable in \textsc{ProB}.
+}
+
+  \item \textbf{The system operations.} \Marks{14}
+        Give the system-level counterparts of your Part 1 operations, written out
+        in full: adding and deleting a door, adding and deleting a person at a
+        named door, entry at a named door, exit at a named door, and locking a
+        named door. Do not introduce a reusable framing or promotion schema.
+
+\ANSWER{\\\\
+Adding a door puts a freshly initialised door into the map. The local $Status$ is
+hidden, so that the operation is an operation on $SysStatus$ alone.
+
+\begin{schema}{AddDoor0}
+\Delta SysStatus\\
+Init\\
+d? : DIN
+\where
+d? \notin \dom doors\\
+doors' = doors \cup \{d? \mapsto \theta Status\}
+\end{schema}
+
+\begin{zed}
+AddDoor \defs \exists Status @ AddDoor0
+\end{zed}
+
+\begin{schema}{DeleteDoor}
+\Delta SysStatus\\
+d? : DIN
+\where
+d? \in \dom doors\\
+doors' = \{d?\} \ndres doors
+\end{schema}
+
+The remaining operations all have the same shape: pull the named door's binding
+out of $doors$, do to it what the Part 1 operation did, and put the result back.
+Here is entry, in full.
+
+\begin{schema}{SysEntry0}
+\Delta SysStatus\\
+\Delta Status\\
+d? : DIN\\
+p? : Person\\
+pin? : PIN\\
+r! : Report
+\where
+d? \in \dom doors\\
+\theta Status = doors~d?\\
+doors' = doors \oplus \{d? \mapsto \theta Status'\}\\
+Entry
+\end{schema}
+
+\begin{zed}
+SysEntry \defs \exists \Delta Status @ SysEntry0
+\end{zed}
+
+Exit, locking and the two register operations are the same eight lines with
+$Entry$ replaced by $Exit$, $Lock$, $AddPerson$ and $DeletePerson$, and with the
+inputs and outputs of that operation in place of $p?$, $pin?$ and $r!$:
+
+\begin{zed}
+SysExit \defs \exists \Delta Status @ [\Delta SysStatus; \Delta Status; d? : DIN |\\
+\t3 d? \in \dom doors \land \theta Status = doors~d? \land {}\\
+\t3 doors' = doors \oplus \{d? \mapsto \theta Status'\} \land Exit]\\
+SysLock \defs \exists \Delta Status @ [\Delta SysStatus; \Delta Status; d? : DIN |\\
+\t3 d? \in \dom doors \land \theta Status = doors~d? \land {}\\
+\t3 doors' = doors \oplus \{d? \mapsto \theta Status'\} \land Lock]\\
+SysAddPerson \defs \exists \Delta Status @ [\Delta SysStatus; \Delta Status; d? : DIN;\\
+\t3 p? : Person; pin? : PIN |\\
+\t3 d? \in \dom doors \land \theta Status = doors~d? \land {}\\
+\t3 doors' = doors \oplus \{d? \mapsto \theta Status'\} \land AddPerson]\\
+SysDeletePerson \defs \exists \Delta Status @ [\Delta SysStatus; \Delta Status; d? : DIN;\\
+\t3 p? : Person |\\
+\t3 d? \in \dom doors \land \theta Status = doors~d? \land {}\\
+\t3 doors' = doors \oplus \{d? \mapsto \theta Status'\} \land DeletePerson]
+\end{zed}
+
+Much of this is the same three lines written out five times, and the only part
+which differs is the name of the operation being applied.
+}
+
+  \item \textbf{Ticking the system.} \Marks{8}
+        Give a single operation $SysTick$ which, when invoked, makes the time on
+        $every$ door tick forward by one tick. This is quite tricky. Say why it is
+        harder than the others, and what would make it easy.
+
+\ANSWER{\\\\
+Every other system operation touches one door, named by an input, and leaves the
+rest alone, which $\oplus$ expresses in a line. $SysTick$ has to change every door
+at once, so there is no single $d?$ to pull out and no single binding to put back.
+
+\begin{schema}{SysTick}
+\Delta SysStatus
+\where
+\dom doors' = \dom doors\\
+\forall d : \dom doors @ (\exists \Delta Status @ \\
+\t2 \theta Status = doors~d \land \theta Status' = doors'~d \land Tick)
+\end{schema}
+
+The predicate says that the same doors exist afterwards and that, for each of
+them, the before and after bindings stand in the relation $Tick$ describes. The
+first conjunct is doing necessary work, since without it nothing says that
+$doors'$ has no extra doors in it, and $\forall$ over $\dom doors$ would say
+nothing at all about them.
+
+A single clock held at the system level, rather than one per door, would make it
+easy, because ticking is then an operation on one system observation and the
+doors are untouched. We do not do that here because Part 1 asked for a
+self-contained door and Part B promotes that same door, but you should say in
+your write-up that the requirement to tick every door is an argument against
+where we have put the clock.
+}
+
+\end{subquestions}
+
+% ===========================================================================
+\item \textbf{Part 3 --- Three models offered to you} \hfill\textbf{[20 marks]}
+% ===========================================================================
+
+What follows is not a model answer to Parts 1 and 2, and you should not
+treat it as one. It is a cut-down door, with no alarm and no access set, offered
+by way of three claims that someone might make about it. Each of them type-checks
+and loads. Your job is to say what is wrong, and what follows.
+
+\begin{schema}{Status0}
+status : DoorStatus\\
+register : Person \pfun PIN\\
+log : Time \rel Person\\
+locked, unlocked, currentTime : Time
+\end{schema}
+
+\begin{schema}{Unlock0}
+\Delta Status0
+\where
+status = closed\_and\_locked\\
+status' = closed\_and\_unlocked\\
+unlocked' = currentTime\\
+locked' = locked\\
+register' = register\\
+log' = log\\
+currentTime' = currentTime
+\end{schema}
+
+\begin{schema}{AllowedIn0}
+\Delta Status0\\
+p? : Person\\
+pin? : PIN
+\where
+p? \in \dom register\\
+register~p? = pin?\\
+log' = log \cup \{currentTime \mapsto p?\}\\
+register' = register\\
+currentTime' = currentTime
+\end{schema}
+
+\begin{axdef}
+opening\_time0 : Time
+\where
+opening\_time0 = 1
+\end{axdef}
+
+\begin{schema}{Lock0}
+\Delta Status0
+\where
+status = closed\_and\_unlocked\\
+currentTime - unlocked \geq opening\_time0\\
+status' = closed\_and\_locked\\
+locked' = currentTime\\
+unlocked' = unlocked\\
+register' = register\\
+log' = log\\
+currentTime' = currentTime
+\end{schema}
+
+\begin{subquestions}
+
+  \item \textbf{``$Entry0 \defs AllowedIn0 \land Unlock0$ does entry.''}
+        \Marks{7}
+        Predict what \textsc{ProB} will show for $Entry0$, then load it and run
+        it. Quote what you actually see in the \emph{Enabled Operations} view.
+        Explain precisely why, identify the single line that causes it, and say
+        what the general lesson is about where frame conditions belong.
+
+\ANSWER{\\\\
+The prediction is that $Entry0$ is never enabled, except in one degenerate case.
+$Unlock0$ says $log' = log$ and $AllowedIn0$ says
+$log' = log \cup \{currentTime \mapsto p?\}$. Conjoining them gives
+$log = log \cup \{currentTime \mapsto p?\}$, which holds exactly when
+$currentTime \mapsto p? \in log$ already, \ie\ when this person has already been
+logged at this very time. From the initial state, where $log = \emptyset$, that
+never holds, so $Entry0$ never appears among the enabled operations, and since
+nothing else adds to the log it never will.
+
+The single line at fault is $log' = log$ in $Unlock0$. $Unlock0$ has closed the
+frame on a component it does not own, and the conjunction then has two
+incompatible equations for $log'$. The remedy is to delete that line and to close
+the frame at each point of use: conjoin the operation that owns the log, as
+$Entry$ does, or say so explicitly, as $Exit \defs [Unlock | log' = log]$ does.
+
+The general lesson is that in a model built by conjoining schemas a frame
+condition belongs to whichever operation is responsible for the component and
+nowhere else. A frame condition written in the wrong place does not over-specify
+the model in some harmless way, since it makes the conjunction unsatisfiable, and
+an operation which is unsatisfiable never happens at all, which is worse than one
+which does the wrong thing, because nothing in the tool reports it as an error
+and the operation is simply never offered.
+}
+
+  \item \textbf{``The fire alarm needs no operation.''} \Marks{7}
+        A tool is asked how to meet the fire-alarm requirement, and answers:
+        \emph{add $alarm = on \implies status \neq closed\_and\_locked$ to the
+        state invariant and you are done, because in Z an invariant holds in every
+        state, so the door can never be locked during an alarm.} Say what this
+        does achieve, what it does not, and what happens to $Lock0$ when the alarm
+        is on. Give the Z that is actually needed.
+
+\ANSWER{\\\\
+The invariant does rule out every state in which the alarm is on and the door is
+closed and locked, so no reachable state of the model violates the requirement,
+and that much of the answer is correct.
+
+What it does not achieve is any of the behaviour. An invariant constrains states;
+it does not cause transitions. Nothing in the model makes the door become
+unlocked when the alarm goes off, because nothing in the model makes the alarm go
+off at all: with only an invariant, $alarm$ is an observation that no operation
+ever changes, so it holds whatever value it was initialised with, for ever. You
+need an operation that switches the alarm on and unlocks the door in the same
+step, and one that switches it off again, which are $FireAlarm$ and $AlarmReset$
+in Part 1(d).
+
+With the invariant added and the alarm on, $Lock0$ requires an after-state with
+$alarm' = on$ and $status' = closed\_and\_locked$, which the invariant forbids, so
+there is no after-state and $Lock0$ is disabled. That is the behaviour we want and
+it arrives by accident, since the invariant has silently turned a total-looking
+operation into a partial one, which is what happened in 1(c) too, where the
+invariant forced $DeletePerson$ to withdraw access. It is better to write the
+guard $alarm = off$ into $Lock$ so that a reader can see why it is disabled, and
+to treat the invariant as a check on the model rather than as the mechanism.
+}
+
+  \item \textbf{``$\pre Lock0 = [Status0 | status = closed\_and\_unlocked]$.''}
+        \Marks{6}
+        Calculate $\pre Lock0$ yourself, naming the rule at each step. Say what
+        the claimed answer leaves out, in which direction the error goes, and what
+        would go wrong if you built anything on top of the claim.
+
+\ANSWER{\\\\
+Every primed observation of $Lock0$ is fixed by an equation, so
+
+\begin{argue}
+\pre Lock0
+\\ \defs \exists Status0' @ Lock0 & def.\ of $\pre$
+\\ = [Status0 | status = closed\_and\_unlocked \land {}\\
+\t1 currentTime - unlocked \geq opening\_time0] & one-point rule, six times
+\end{argue}
+
+The claim leaves out the timing conjunct
+$currentTime - unlocked \geq opening\_time0$, and only that; the rest of the
+claimed answer is right.
+
+The error widens the precondition rather than narrowing it. The claim says that
+the door can be locked as soon as it is unlocked, whereas the operation itself
+refuses until the opening time has elapsed. Widening is the dangerous direction,
+since a precondition which is too narrow merely makes you cautious, while one
+which is too wide asserts that the operation is applicable in states where it has
+no after-state whatever.
+
+Anything built on the claim then goes wrong. If you use it to argue that
+some larger operation is total, the argument is unsound, since the composite is
+disabled for every state in which the door has just unlocked. If you use it in a
+refinement proof, the applicability condition you discharge is the wrong one. And
+if you show it to your client as a statement of when the door can be locked, you
+have told them the door locks instantly, which is the safety property the opening
+time exists to provide.
+}
+
+\end{subquestions}
+
+\end{questions}
+
+\newpage
+
+% ---------------------------------------------------------------------------
+\section*{Viva \hfill\normalsize[100 marks $=$ 80\% of CW3A]}
+% ---------------------------------------------------------------------------
+
+This is the assessed component. Every student is examined individually, at the
+computer, with \textsc{ProB} open and their own submitted model loaded.
+
+\paragraph{Format.}
+About 15 minutes, one-to-one with an examiner. You bring the files you submitted
+and nothing else, \ie\ no notes, no phone and no AI. The examiner will:
+\begin{itemize}
+  \item ask you to load your model and demonstrate a named operation, and to say
+        why it is or is not enabled in the state you are looking at;
+  \item change a requirement (``suppose a person may be registered at one door
+        and not another'', ``suppose the door had to lock after exactly the
+        opening time'') and ask you to change the model on the spot;
+  \item remove a frame condition or a guard from your model and ask you to
+        predict what \textsc{ProB} will then show, before running it;
+  \item ask you to calculate a precondition of one of your own operations at the
+        board.
+\end{itemize}
+You are examined only on your submitted model.
+
+\paragraph{Marking rubric.} The viva is marked out of 100 across four criteria:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{5.4cm}c p{6.3cm}@{}}
+\hline
+\textbf{Criterion} & \textbf{Marks} & \textbf{What earns high marks}\\
+\hline
+Ownership of the model & 30 &
+You can say why each observation and each invariant is there, and stand behind
+your modelling decisions; when pressed you correct your own slips.\\
+Conceptual understanding & 30 &
+Command of state and operation schemas, framing, $\Delta$ and $\Xi$, totality by
+disjunction, preconditions, and what an invariant does and does not do.\\
+Live change under variation & 25 &
+Given a changed requirement or an injected flaw, you alter the model correctly at
+the keyboard and predict the effect before running it.\\
+Tool fluency \& reading output & 15 &
+You drive \textsc{ProB} without fumbling and read the enabled-operations view and
+the state view accurately and precisely.\\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent Indicative bands (applied per criterion): \textbf{80--100} defends and
+extends fluently, unprompted; \textbf{60--79} sound understanding, needs some
+prompting; \textbf{40--59} can follow but cannot lead; \textbf{0--39} cannot
+account for the submitted model.
+
+\end{document}

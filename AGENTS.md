@@ -1,6 +1,6 @@
 # quint-exploration
 
-TODO: one-line description
+Exploring Quint as a way to re-express the COMPX554 Z specs (security-system door, birthday book) as executable models.
 
 ## Context
 

@@ -15,3 +15,6 @@ build/
 .venv/
 __pycache__/
 *.pyc
+
+# Generated from specs/*.md by `make tangle`
+specs/*.qnt

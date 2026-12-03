@@ -1,0 +1,879 @@
+% ============================================================================
+% COMPX554 Coursework Three, Part B -- "Security System: promotion" -- 2026
+%
+% SINGLE SOURCE for the question paper and the marker copy.  Answers live in
+% \ANSWER{...} blocks.  To switch between them, comment out one of the two
+% macro blocks below and uncomment the other.
+%
+% Derived from the 2025 handout "secsys_cw3b.tex" (S. Reeves).  The given model
+% in section "The model you are given" is that handout's model, with TWO
+% changes: NotRegistered now declares pin?, without which Entry is a
+% disjunction over mismatched signatures and pin? is unconstrained on that
+% branch; and the door's initialisation is called DoorInit, not Init, because
+% ProB takes the schema called Init as the initialisation and the schema it
+% includes as the state, so the system's initialisation has to be Init.
+% Everything else, including Lock's off-by-one timing guard, is the 2025 text
+% unchanged, on purpose -- see cw3b_marking.tex.
+%
+% Revised 6 October 2026 after a review; the list of changes is in the project
+% doc claude/CW3-design-decisions.md, and the pre-review source is kept
+% alongside as cw3b.tex.before-review.
+%
+% New in 2026: the viva-anchored assessment, the explicit mark scheme, Part 3
+% (the three claims about promotion) and Part 4 (the ProB work).
+%
+% ProB: the ProB behaviour in the answers to 3(a), 3(b) and Part 4 was checked
+% in ProB on 6 October 2026, except the 4(c) counts for Time 0..4 and 0..6,
+% which come from an exact count by a separate program, and the 4(c) timings,
+% which are estimates.
+%
+% Due 1700, Friday 23rd October 2026.
+%
+% STYLE: Waikato exam house style (waikatoexam.sty + z-eves.sty), 12pt, to match
+% cw1.tex, cw2_llm.tex and cw3a.tex.  amsmath BEFORE z-eves.
+% ============================================================================
+
+\documentclass[12pt]{article}
+\usepackage{waikatoexam}
+\usepackage{verbatim}
+\usepackage{alltt}
+\usepackage{amsmath}
+\usepackage{z-eves}
+\usepackage{xcolor}
+\usepackage{array}
+
+\providecommand{\ie}{\mbox{\em i.e.}}
+\providecommand{\etc}{\mbox{\em etc.}}
+
+% Show answers:
+\newcommand{\ANSWER}[1]{{\small\hfill\textbf{Answer:} #1}}
+\newenvironment{ANSWERCODE}[1]{\begin{alltt}}{\end{alltt}}
+% Hide answers:
+%\newcommand{\ANSWER}[1]{}
+%\newenvironment{ANSWERCODE}[1]{\vspace{#1}\comment}{\endcomment}
+
+\begin{document}
+\pagestyle{empty}
+\begin{center}
+  \Large COMPX554 \\
+  Coursework Three, Part B\\
+  Security System: from one door to a collection\\
+\vspace{1cm}
+\end{center}
+
+\noindent\textbf{Due (written submission):} 1700, Friday
+23\textsuperscript{rd} October 2026, to the COMPX554 Moodle site. You hand in
+both the PDF and the \LaTeX\ source, and the source \textbf{must} load into
+\textsc{ProB} (the success of individual operations may of course vary, and some
+of the questions below are about that). \textbf{Vivas} (at the computer
+--- see the last section) will be held on Tuesday 27\textsuperscript{th} and
+Wednesday 28\textsuperscript{th} October 2026; you will be given a slot on one of
+those two days.\\
+
+\section*{How this coursework is assessed --- read first}
+
+This coursework has two stages, and \emph{most of the marks come from the
+second}.
+
+\begin{enumerate}
+  \item \textbf{Written preparation (20\% of CW3B).} You do the modelling and the
+        \textsc{ProB} work below and write it up. This is marked out of 90 and
+        carries a fifth of the coursework grade. Its real purpose is to give you a
+        model you have built and run yourself.
+  \item \textbf{Viva (80\% of CW3B).} Every student attends a short individual
+        viva (about 15 minutes) \emph{at the computer, with \textsc{ProB} open}
+        and their submitted model loaded. This is where the marks are.
+\end{enumerate}
+
+\noindent\textbf{You are examined only on what you submit.} The viva runs on
+your own submitted model; you cannot be credited for work you did not hand in,
+and a model that will not load is a model you cannot be examined on.
+
+\section*{Academic integrity and use of AI tools}
+
+You may use any resources you like on the written preparation, \textbf{including
+LLMs and other AI tools}. There is no restriction and nothing to declare, because
+most of the marks come from the viva, which you attend on your own without
+assistance.
+
+Be aware of what this means for you. In my experience promotion is easy to write
+down and hard to explain, and a plausible-looking answer to a question about it
+is quite often subtly wrong. An LLM will produce the one-liners
+readily enough; whether they mean what you think they mean is what you will be
+asked at the keyboard.
+
+\section*{The model you are given}
+
+Below is a model of a single door. It is somewhat simpler than the one you built
+in Part A, since I have ignored one or two features, and you should use
+\emph{this}
+model, not yours, for everything that follows. That way we are all promoting the
+same thing, and I can read your answers against each other.
+
+We first represent the three possible states of the door.
+
+\begin{zed}
+DoorStatus ::= closed\_and\_locked | closed\_and\_unlocked | open
+\end{zed}
+
+We will find that $open$ is not needed: from the system's point of view a door is
+either unlocked or not. A fancier system might record whether a door is standing
+open, but for entry and exit purposes it does not need this.
+
+The given sets are kept very small, and $Time$ is given a very small range, to
+make the search for solutions bearable. I have been running this model with the
+timeout for enabling operations set to 30000ms, which is not too long to wait,
+and within six units of time a realistic sequence of operations can be carried
+out. Note that the thing which causes a problem here is the updating of the log.
+
+\begin{zed}
+Person ::= p1 | p2 \\
+PIN ::= pin1 | pin2\\
+Time == 0 \upto 6
+\end{zed}
+
+The state of a door records its current status, the last times at which it
+unlocked and locked, a register (a partial function) from people to PINs, a log
+noting that a person used the door at a certain time, and the reading of a clock.
+
+\begin{schema}{Status}
+status : DoorStatus\\
+locked, unlocked : Time\\
+register : Person \pfun PIN\\
+log : Time \pfun Person\\
+currentTime: Time
+\end{schema}
+
+The status of the door is initialised by assuming it is closed and locked and
+setting the time observations to the current time. The register is empty at
+first, as is the log. We call this schema $DoorInit$ rather than $Init$, because
+\textsc{ProB} takes the schema called $Init$ as the initialisation of the machine
+it animates, and the one schema that $Init$ includes as that machine's state, and
+the machine you will be animating is the system of doors rather than a single
+door.
+
+\begin{schema}{DoorInit}
+Status
+\where
+status = closed\_and\_locked\\
+locked = unlocked = currentTime = 0\\
+register = \emptyset\\
+log = \emptyset
+\end{schema}
+
+We need to be able to add people to and delete them from the register.
+
+\begin{schema}{AddPerson}
+\Delta Status\\
+p? : Person\\
+pin? : PIN
+\where
+p? \notin \dom register\\
+register' = register \cup \{ p? \mapsto pin? \}\\
+log' = log\\
+currentTime' = currentTime\\
+status' = status\\
+locked' = locked\\
+unlocked' = unlocked
+\end{schema}
+
+\begin{schema}{DeletePerson}
+\Delta Status\\
+p? : Person
+\where
+p? \in \dom register\\
+register' =  \{ p?\}  \ndres register\\
+log' = log\\
+currentTime' = currentTime\\
+status' = status\\
+locked' = locked\\
+unlocked' = unlocked
+\end{schema}
+
+Amending a person's record is also needed, but we omit it here since it is a
+straightforward operation to add.
+
+We have operations which test the person's PIN, with reports.
+
+\begin{zed}
+Report ::= Enter | Invalid\_PIN | Not\_Registered
+\end{zed}
+
+\begin{schema}{AllowedIn}
+\Delta Status\\
+p? : Person\\
+pin? : PIN\\
+pass! : Report
+\where
+p? \in \dom register\\
+register~p? = pin?\\
+log' = log \cup \{currentTime \mapsto p?\}\\
+pass! = Enter\\
+locked = locked'\\
+register = register'\\
+currentTime = currentTime'
+\end{schema}
+
+\begin{schema}{NotAllowedIn}
+\Xi Status\\
+p? :Person\\
+pin? : PIN\\
+pass! : Report
+\where
+p? \in \dom register \\
+register~p? \neq pin?  \\
+pass! = Invalid\_PIN
+\end{schema}
+
+\begin{schema}{NotRegistered}
+\Xi Status\\
+p? : Person\\
+pin? : PIN\\
+pass! : Report
+\where
+p? \notin \dom register\\
+pass! = Not\_Registered
+\end{schema}
+
+There are then operations representing the use of the door's controllers. The
+door stays unlocked for a chosen interval, represented by a global constant.
+
+\begin{axdef}
+opening\_time : Time
+\where
+opening\_time = 1
+\end{axdef}
+
+\begin{schema}{Unlock}
+\Delta Status
+\where
+status = closed\_and\_locked\\
+status' = closed\_and\_unlocked\\
+unlocked' = currentTime\\
+locked = locked'\\
+register = register'\\
+currentTime' = currentTime
+\end{schema}
+
+According to this definition, a person can only swipe and enter once the door has
+re-locked, \ie\ if the door is already unlocked it cannot be unlocked again. This
+seems realistic. It also models the real world in that several people might enter
+the building without swiping their cards once just one person has swiped, and a
+person might swipe and unlock the door but then not go in. This is why we have
+human security officers and do not rely on a database to tell us who is in a
+building: it cannot be relied on.
+
+$Unlock$ says nothing at all about $log'$, which is deliberate; question 3(a) of
+Part A concerns a version in which it has been ``tidied''.
+
+\begin{schema}{Lock}
+\Delta Status
+\where
+status = closed\_and\_unlocked\\
+unlocked < currentTime - opening\_time\\
+status' = closed\_and\_locked\\
+locked' = currentTime\\
+unlocked' = unlocked\\
+register = register'\\
+log = log'\\
+currentTime' = currentTime
+\end{schema}
+
+Time progresses for the system, and we model this, for animation purposes, by an
+explicit operation.
+
+\begin{schema}{Tick}
+\Delta Status
+\where
+currentTime' = currentTime + 1\\
+status' = status\\
+locked' = locked\\
+unlocked' = unlocked\\
+register' = register\\
+log' = log
+\end{schema}
+
+Exiting the building is achieved by unlocking, with the log untouched, and entry
+by testing the PIN and unlocking, or not, as appropriate.
+
+\begin{zed}
+Exit \defs [Unlock | log' = log]\\
+Entry \defs (AllowedIn \land Unlock) \lor NotAllowedIn \lor NotRegistered
+\end{zed}
+
+We assume the system keeps trying $Lock$ until it succeeds, and that if the fire
+alarm goes off the $Exit$ operation is invoked and the repeated use of $Lock$ does
+not happen.
+
+\begin{questions}
+
+% ===========================================================================
+\item \textbf{Part 1 --- The promotion framework} \hfill\textbf{[30 marks]}
+% ===========================================================================
+
+Your task is to take the model above and, by using promotion, turn it into a
+system of several doors. For animation take
+
+\begin{zed}
+DIN ::= d1 | d2
+\end{zed}
+
+\begin{subquestions}
+
+  \item \textbf{The system state.} \Marks{6}
+        Give the system state, as an indexed collection of instances of
+        $Status$, and its initialisation. Call the state schema $SysStatus$ and
+        the collection in it $doors$, and call the initialisation $Init$, for the
+        reason given with $DoorInit$ above; the rest of this paper uses these
+        names.
+
+\ANSWER{\\\\
+\begin{schema}{SysStatus}
+doors : DIN \pfun Status
+\end{schema}
+
+\begin{schema}{Init}
+SysStatus
+\where
+doors = \emptyset
+\end{schema}
+
+A door is a binding of $Status$, so a collection of doors is a function from door
+identifiers to such bindings. The function is partial because the building starts
+with no doors and acquires them one at a time. There is no system-level
+invariant, which matters in 3(c).
+}
+
+  \item \textbf{The framing schema.} \Marks{8}
+        Give the framing, or promotion, schema, which the rest of this paper
+        calls $Promote$, with which the system-level operations can then be
+        written as one-liners. Explain each of its
+        predicates, and say which of them would be wrong to omit and why.
+
+\ANSWER{\\\\
+\begin{schema}{Promote}
+\Delta SysStatus\\
+\Delta Status\\
+d? : DIN
+\where
+d? \in \dom doors\\
+\theta Status = doors~d?\\
+doors' = doors \oplus \{ d? \mapsto \theta Status' \}
+\end{schema}
+
+The three predicates say, in order: the door named exists; the local before-state
+is that door's current binding; and the collection afterwards is the collection
+before, with just that one door's binding replaced. Everything else about
+$doors'$ is fixed by $\oplus$, so no further frame condition is needed at the
+system level.
+
+None of the three may be omitted. Dropping the first is the subject of question
+3(b). Dropping the second severs the
+local state from the collection altogether, so the operation would apply to an
+arbitrary door binding and write the result into $doors$ at $d?$, which is to say
+it would let any operation overwrite the named door with any after-state the
+operation can reach from any before-state at all. Dropping the third leaves $doors'$ unconstrained, so the operation
+becomes a licence to change the whole building.
+}
+
+  \item \textbf{Adding and removing doors.} \Marks{6}
+        Give operations that add a door to the system and remove one. The added
+        door must be properly initialised.
+
+\ANSWER{\\\\
+\begin{schema}{AddDoor0}
+\Delta SysStatus\\
+DoorInit\\
+d? : DIN
+\where
+d? \notin \dom doors\\
+doors' = doors \cup \{ d? \mapsto \theta Status \}
+\end{schema}
+
+\begin{zed}
+AddDoor \defs \exists Status @ AddDoor0
+\end{zed}
+
+\begin{schema}{DeleteDoor}
+\Delta SysStatus\\
+d? : DIN
+\where
+d? \in \dom doors\\
+doors' = \{ d? \} \ndres doors
+\end{schema}
+
+$AddDoor$ does not go through $Promote$, and cannot: $Promote$ requires the door
+to exist already, which is what $AddDoor$ denies. Including $DoorInit$ and
+then hiding $Status$ is how the initial binding is named without leaking the
+door's observations into the system-level signature; $\theta Status$ inside the
+existential is the binding $DoorInit$ describes.
+}
+
+  \item \textbf{The system operations.} \Marks{10}
+        Using your framing schema, define $SysEntry$, $SysExit$, $SysLock$,
+        $SysAddPerson$ and $SysDeletePerson$ as one-liners. Say what the
+        existential quantifier is doing in each.
+
+\ANSWER{\\\\
+\begin{zed}
+SysEntry \defs \exists \Delta Status @ Entry \land Promote\\
+SysExit \defs \exists \Delta Status @ Exit \land Promote\\
+SysLock \defs \exists \Delta Status @ Lock \land Promote\\
+SysAddPerson \defs \exists \Delta Status @ AddPerson \land Promote\\
+SysDeletePerson \defs \exists \Delta Status @ DeletePerson \land Promote
+\end{zed}
+
+The conjunction says two things at once: the local before and after states stand
+in the relation the single-door operation describes, and they are the named
+door's bindings before and after. The existential then hides the local state, so
+that what is left is an operation whose observations are $doors$ and $doors'$,
+together with $d?$ and whatever inputs and outputs the promoted operation has.
+
+Without the existential these would not be operations on $SysStatus$ at all,
+which is question 3(a).
+
+The frame conditions that had to be written out in every operation in Part A's
+Part 2 appear once here, in $Promote$, and the difference between one system
+operation and the next is a single name.
+}
+
+\end{subquestions}
+
+% ===========================================================================
+\item \textbf{Part 2 --- Ticking the whole system} \hfill\textbf{[20 marks]}
+% ===========================================================================
+
+The final thing to do is to specify ticking at the system level. This must be
+done using $Tick$ exactly as given. We want a single operation $SysTick$ which,
+when invoked, makes the time on $every$ door tick forward by one tick. This is
+quite tricky.
+
+\begin{subquestions}
+
+  \item \textbf{One door at a time.} \Marks{6}
+        Define an operation $SysTickAux$ by simple promotion, which makes the
+        given door's time tick.
+
+\ANSWER{\\\\
+\begin{zed}
+SysTickAux \defs \exists \Delta Status @ Tick \land Promote
+\end{zed}
+
+It is the same one-liner as the others, since $Tick$ is an ordinary operation on
+a door and promotion does not care what the operation does.
+}
+
+  \item \textbf{Every door.} \Marks{8}
+        Define $SysTick$ using $SysTickAux$, specialised to each door in turn.
+        Say what you are relying on for this to be correct.
+
+\ANSWER{\\\\
+First specialise the input, which is hiding with a constraint rather than
+renaming, since $d?$ is an observation and $d1$ is a value:
+
+\begin{zed}
+Tick1 \defs \exists d? : DIN | d? = d1 @ SysTickAux\\
+Tick2 \defs \exists d? : DIN | d? = d2 @ SysTickAux
+\end{zed}
+
+\noindent and then compose:
+
+\begin{zed}
+SysTick \defs Tick1 \semi Tick2
+\end{zed}
+
+Schema composition identifies the after-state of the first with the before-state
+of the second, so this says: tick $d1$, reaching an intermediate collection, then
+tick $d2$ from there.
+
+Three things are being relied on. The first is that the order does not matter,
+\ie\ that ticking $d1$ neither enables nor disables ticking $d2$. That holds here
+because $Tick$ constrains only the door it is applied to, and $Promote$ leaves
+every other door alone, but it would not hold for an operation with a system-wide
+effect, and then $Tick1 \semi Tick2$ and $Tick2 \semi Tick1$ would differ. The
+second is that $DIN$ has exactly the two members $d1$ and $d2$ and that we know
+their names: the definition has to be rewritten if a third door is ever added,
+which is not a property one wants in a specification. The third is that both
+$d1$ and $d2$ are in $\dom doors$, since $Tick1$ and $Tick2$ each go through
+$Promote$; part (c) is about what happens when one of them is not.
+}
+
+  \item \textbf{The direct route.} \Marks{6}
+        Now define the same operation directly, still using $Tick$, without
+        composing specialised operations, and call it $SysTickD$ so that both
+        versions can be in your model at once. Compare the two definitions: are
+        they the same operation? If not, say where they differ, and which you
+        prefer.
+
+\ANSWER{\\\\
+\begin{schema}{SysTickD}
+\Delta SysStatus
+\where
+\dom doors' = \dom doors\\
+\forall d : \dom doors @ (\exists \Delta Status @ \\
+\t2 \theta Status = doors~d \land \theta Status' = doors'~d \land Tick)
+\end{schema}
+
+They are not the same operation, and the difference is in when they are enabled.
+
+$Tick1 \semi Tick2$ requires both of its components to be enabled in sequence,
+and each component requires, through $Promote$, that its door exists. So the
+composed $SysTick$ is disabled unless both $d1$ and $d2$ are in $\dom doors$. In a
+building with one door it does nothing at all, and it does not fail visibly,
+since it simply never appears among the enabled operations.
+
+$SysTickD$ quantifies over $\dom doors$, so it ticks whatever doors there
+happen to be, including none, provided that no door's clock has reached the end
+of $Time$: $\pre Tick$ is $currentTime < 6$, and one door at 6 disables
+$SysTickD$ just as it disables the composed version. The two coincide exactly when
+$\dom doors = \{d1, d2\}$, which is to say in the only case the composed version
+can handle.
+
+The first predicate of $SysTickD$ is doing necessary work. Without
+$\dom doors' = \dom doors$, the universal quantifier ranges over the doors that
+existed before and says nothing whatever about any others, so $doors'$ would be
+free to contain extra doors with arbitrary contents. On the reading of
+out-of-domain application used in 3(b) it could lose doors as well, since
+$doors'~d$ for a door missing from $doors'$ is then an arbitrary value, which may
+happen to be the ticked binding. A universally quantified predicate over the old
+domain is not a frame condition.
+
+I prefer the direct version, for the reason above and because it does not have to
+be rewritten when $DIN$ changes. The composed version is worth writing once,
+though, because it shows why ticking every door cannot be done by promoting
+$Tick$ alone: a promoted operation changes one door and leaves the others as they
+were, so ticking every door needs either several promoted operations put
+together or a predicate over the whole collection, as here.
+}
+
+\end{subquestions}
+
+% ===========================================================================
+\item \textbf{Part 3 --- Three claims about promotion} \hfill\textbf{[20 marks]}
+% ===========================================================================
+
+Each of the following was offered as a simplification or a shortcut. Each of them
+type-checks. For each, say whether it is right, and if it is wrong say precisely
+what goes wrong, with the Z to back it up.
+
+\begin{subquestions}
+
+  \item \textbf{``The existential is noise.''} \Marks{7}
+        It is claimed that $SysAddPerson \defs AddPerson \land Promote$ says the
+        same as the version with $\exists \Delta Status$, and is
+        shorter. Give the signature of the claimed version. Is it an operation on
+        $SysStatus$? What will you see in \textsc{ProB}? Predict first, then run
+        it and quote what you see.
+
+\ANSWER{\\\\
+The claimed version is wrong, and the reason is its signature rather than its
+predicate.
+
+$AddPerson \land Promote$ declares $doors$ and $doors'$, from
+$\Delta SysStatus$; $d?$, $p?$ and $pin?$; and, from $\Delta Status$, all six
+door observations in both their unprimed and primed forms, \ie\ $status$,
+$status'$, $locked$, $locked'$, $unlocked$, $unlocked'$, $register$, $register'$,
+$log$, $log'$, $currentTime$ and $currentTime'$. Its before-state is therefore not
+a $SysStatus$ at all but a $SysStatus$ together with the six observations of a
+door that is not in the collection, and its after-state likewise. It is a
+well-formed schema, but not an operation on the system.
+
+The consequence shows up when it is composed with another system operation:
+only $doors'$ and $doors$ are matched and hidden, so the twelve stray
+observations stay in the signature of the result, constrained on one side of the
+composition and by nothing on the other, and the composite is no more an
+operation on $SysStatus$ than this is.
+
+In \textsc{ProB} the claimed version is offered as an operation, and the
+instance listed changes $doors$ just as $SysAddPerson$ does, because every one of
+the twelve observations is fixed by $doors$, $d?$ and the inputs: the unprimed
+ones by $\theta Status = doors~d?$, and the primed ones by the equations of
+$AddPerson$. For a given $doors$ the Z therefore allows the claimed version for
+the same combinations of door, person and PIN as $SysAddPerson$. \textsc{ProB}
+does not. With both doors added and the registers empty it lists the claimed
+version once, for $(d1, p1, pin1)$, the first combination in its order of
+enumeration, with its maximum-enablings indicator lit, where it lists
+$SysAddPerson$ eight times; and asked to execute the claimed version for other
+combinations which the Z allows, such as $(d2, p1, pin1)$ or $(d1, p2, pin2)$,
+it fails, so that in effect it will run it only for the combination it lists. The tool and
+the Z therefore disagree about when this operation can happen, and the
+difference comes from the way \textsc{ProB} handles the twelve extra
+observations rather than from anything the Z says. As in 3(b), what the tool
+does is not evidence about whether the Z is right.
+
+The existential changes nothing about what the operation does to the named door,
+which is what makes the claim tempting, and changes instead what the operation is
+an operation on, which is what promotion is for.
+
+\medskip\noindent\textbf{[Marker: checked in \textsc{ProB} on 6\textsuperscript{th} October 2026. With both doors added and the registers empty, $SysAddPerson$ is listed eight times and the claimed version once, as $(d1, p1, pin1)$, with the maximum-enablings indicator lit; the preference was in effect (set to 3, it cuts $SysAddPerson$ to three listings). Execute by Predicate runs the claimed version for $(d1, p1, pin1)$ but fails, with no further explanation, for $(d2, p2, pin2)$, $(d2, p1, pin1)$ and $(d1, p2, pin2)$, all of which the Z allows; in effect \textsc{ProB} will run it only for the one combination it lists. Why \textsc{ProB} behaves like this is not known.]}
+}
+
+  \item \textbf{``The guard on $d?$ is redundant.''} \Marks{6}
+        It is claimed that $d? \in \dom doors$ can be dropped from $Promote$,
+        because $\theta Status = doors~d?$ already forces $d?$ to be a door: you
+        cannot look up something that is not there. Say whether that is so, under
+        the standard semantics of Z, and what the consequence is. Then predict and
+        report what \textsc{ProB} does, and say what you conclude from any
+        difference.
+
+\ANSWER{\\\\
+It is not so. $doors$ is a partial function, and under the standard semantics
+$doors~d?$ for $d? \notin \dom doors$ is not an error and is not false: it
+denotes some arbitrary but fixed value of the right type. So
+$\theta Status = doors~d?$ is satisfiable for a non-existent door, by taking the
+local before-state to be whatever that arbitrary value is, and the predicate
+refuses nothing.
+
+The consequence is then supplied by $\oplus$, which does not require its left
+operand to be defined at the point being overridden: it \emph{adds} the maplet if
+it is not already there. So with the guard dropped, every promoted operation can
+bring a door into existence. $SysEntry$ at a door that was never added can then
+succeed, creating the door and populating it with a binding nobody chose, which
+is a good deal worse than a missing guard usually is, since the operation does not
+merely permit something odd but changes which doors the building has.
+
+This is the same phenomenon as $tail\,\langle\rangle$ in CW1: applying a partial
+function outside its domain gives an under-determined value, not falsity, and a
+specification which relies on out-of-domain application to refuse something is
+relying on nothing at all.
+
+\textsc{ProB} differs, because the tool is stricter than the semantics: with the
+guard removed it still will not apply a promoted operation at a door that was
+never added, and says only that the operation failed, which looks like the guard
+working.
+Your model is correct or incorrect against the semantics of Z, and the tool
+agreeing with you is evidence rather than proof, so a specification which is safe
+only because \textsc{ProB} declines to compute something has not been made safe
+by anything you wrote.
+
+\medskip\noindent\textbf{[Marker: checked in \textsc{ProB} on 6\textsuperscript{th} October 2026. With the guard removed, $SysEntry$ at $d2$ before $d2$ is added fails, with only a report that the operation failed and no well-definedness message; \texttt{TRY\_FIND\_ABORT} was false.]}
+}
+
+  \item \textbf{``Promotion preserves preconditions.''} \Marks{7}
+        It is claimed that for any single-door operation $Op$,
+
+\begin{argue}
+\pre (\exists \Delta Status @ Op \land Promote) \\
+\t1 = [\ldots | d? \in \dom doors \land \pre Op \mbox{ holds of } doors~d?]
+\end{argue}
+
+\noindent so that a
+        promoted operation is enabled exactly when the door exists and the
+        underlying operation is enabled on it. Is the claim true of this system?
+        State the condition under which it holds, show where the argument would
+        fail if that condition did not, and give an example of a change to
+        $SysStatus$ that breaks it.
+
+\ANSWER{\\\\
+The claim is true of this system, and the reason is that $SysStatus$ carries no
+state invariant, so no change to a single door can take the collection outside
+$SysStatus$.
+
+Writing $y! : Y$ for the outputs of $Op$, if it has any, the calculation is
+\begin{argue}
+\pre (\exists \Delta Status @ Op \land Promote) \\
+\t1 \defs \exists SysStatus'; y! : Y @ \exists \Delta Status @ Op \land Promote
+\end{argue}
+Reordering the quantifiers, the existential over $SysStatus'$ is discharged by
+the one-point rule, since $doors' = doors \oplus \{d? \mapsto \theta Status'\}$
+determines $doors'$ from $\theta Status'$. What remains is $d? \in \dom doors$
+together with $\exists Status @ \theta Status = doors~d? \land (\exists Status';
+y! : Y @ Op)$, and the existential over $Status$ is discharged by the one-point
+rule again, with $doors~d?$ as the witness, which leaves $d? \in \dom doors$ and
+$\pre Op$ evaluated at the binding $doors~d?$.
+
+The step that needs justifying is the discharge of $\exists SysStatus'$. That
+existential ranges over bindings satisfying the state invariant of $SysStatus$,
+and the witness supplied by $\oplus$ has to be one of them. Here
+$SysStatus$ has no invariant beyond $doors$ being a partial function, which
+$\oplus$ preserves, so the witness always qualifies.
+
+If $SysStatus$ carried an invariant which a change to a single door could break,
+the claim could fail, in the
+direction of the promoted operation being enabled less often than $\pre Op$
+suggests, since the local operation is satisfied but the resulting collection
+breaks the system invariant, so no after-state exists. An invariant which no
+promoted operation can break, such as a bound on the number of doors, leaves the
+claim true, since a promoted operation never changes $\dom doors$.
+
+For an example, add to $SysStatus$ the predicate that at most one door may be
+unlocked at a time. Then $\pre SysEntry$ is no longer $d? \in \dom doors$ and
+$\pre Entry$ at that door: a valid swipe at a locked door whose neighbour is
+already unlocked satisfies $\pre Entry$ locally and has no system after-state at
+all. This is a plausible requirement for an airlock. In \textsc{ProB} it can be
+written $\# \{ e : \dom doors | (doors~e).status = closed\_and\_unlocked \} \leq 1$,
+and with it added to $SysStatus$ a valid swipe at $d2$ while $d1$ is unlocked is
+refused.
+}
+
+\end{subquestions}
+
+% ===========================================================================
+\item \textbf{Part 4 --- Animating the system} \hfill\textbf{[20 marks]}
+% ===========================================================================
+
+For everything in this part, set and keep \texttt{DEFAULT\_SETSIZE} $= 2$,
+\texttt{MaxInt} $= 3$, \texttt{MinInt} $= -1$, and the timeout for enabling
+operations at 30000ms. State these
+settings in your write-up: your results only mean something relative to them.
+
+For each experiment give three things: your \emph{prediction} before you run it;
+what \textsc{ProB} \emph{actually did}, quoted; and your \emph{explanation},
+reconciling any difference. The reconciliation is the point; a bare screenshot is
+not an answer.
+
+\begin{subquestions}
+
+  \item \textbf{A scenario.} \Marks{6}
+        Load your model. Add both doors, register $p1$ with $pin1$ at $d1$, and
+        walk $p1$ through $d1$: entry, a tick or two, then locking. Give the
+        trace, and say at which step each of $SysEntry$, $SysTick$ and $SysLock$
+        first becomes enabled and why.
+
+\ANSWER{\\\\
+From $Init$ the operations enabled are $AddDoor$ and the direct
+$SysTickD$ of 2(c), which is enabled vacuously on the empty collection. Every other operation either goes through $Promote$ or, like
+$DeleteDoor$, requires $d? \in \dom doors$, and there is no door for $d?$ to
+name. After $AddDoor$ for $d1$, $SysEntry$ at $d1$ is enabled at once, before
+anyone is registered, through its $NotRegistered$ branch, and so are
+$SysAddPerson$, $SysExit$ and $DeleteDoor$; the composed $SysTick$ is not, since
+$d2$ does not yet exist, and after $AddDoor$ for $d2$ it is. $SysEntry$ with $p1$ and the right PIN then unlocks $d1$ and adds
+$0 \mapsto p1$ to its log.
+
+$SysLock$ at $d1$ is not enabled immediately: $Lock$ requires
+$unlocked < currentTime - opening\_time$, with $unlocked = 0$ and
+$opening\_time = 1$, so it needs $currentTime > 1$, \ie\ two ticks rather than
+the one the wording of the requirements suggests. The off-by-one is in the given
+model on purpose, and an answer which notices it should say so.
+
+\medskip\noindent\textbf{[Marker: checked in \textsc{ProB} on 6\textsuperscript{th} October 2026; the enabled operations at each step were as described above.]}
+}
+
+  \item \textbf{A door that is not there.} \Marks{7}
+        Predict, then run: what happens if you invoke $SysEntry$ with
+        $d? = d2$ before $d2$ has been added? Now remove $d? \in \dom doors$ from
+        your $Promote$ and try again. Quote both results and reconcile them with
+        your answer to 3(b).
+
+\ANSWER{\\\\
+With the guard in place, $SysEntry$ is not offered for $d2$, because
+$\pre SysEntry$ includes $d2 \in \dom doors$.
+
+With the guard removed it is still not offered, and asking \textsc{ProB} to
+execute it at $d2$ gives only a report that the operation failed, with no
+well-definedness message. \textsc{ProB} has declined to apply $doors$ outside its
+domain, which is the stricter reading; the standard semantics would allow the
+operation to go ahead and create $d2$ with an arbitrary binding. The composed
+$SysTick$, whose two halves go through the same $Promote$, changes too: with the
+guard removed \textsc{ProB} times out computing it, and it is never offered.
+
+The answer must say that the model is wrong whatever the tool shows, and that
+what the tool did tells you about the tool rather than about the Z.
+
+\medskip\noindent\textbf{[Marker: checked in \textsc{ProB} on 6\textsuperscript{th} October 2026; as described above, with \texttt{TRY\_FIND\_ABORT} false.]}
+}
+
+  \item \textbf{The log and the state space.} \Marks{7}
+        For this part only, set $Time == 0 \upto 2$. Run the model checker on
+        your model (Model Checking, under Verifications, as in CW2), and note
+        the numbers of states and transitions \textsc{ProB} reports and how long
+        it takes. Then, in $AllowedIn$, replace
+        $log' = log \cup \{currentTime \mapsto p?\}$ with $log' = log$, and
+        model-check again. Report both sets of figures. Finally, with the log
+        frozen, enlarge $Time$ one step at a time and say how large you can make
+        it before the model checker no longer finishes within ten minutes. Say
+        why the log was the thing that mattered, and why even the model with the
+        log frozen grows as quickly as it does.
+
+\ANSWER{\\\\
+With $Time == 0 \upto 2$ the model checker visits 88,806 states with the log
+updating and 10,002 with it frozen. With the log frozen, enlarging $Time$ gives
+39,603 states at $0 \upto 3$, 130,323 at $0 \upto 4$ and 894,918 at
+$0 \upto 6$. Each figure includes the two states \textsc{ProB} passes through
+before the model is initialised. On the machine used to check this paper the
+checker processes roughly 230 states a second, so $0 \upto 3$ finishes in about
+three minutes, $0 \upto 4$ takes close to ten, and $0 \upto 6$ would take about
+an hour; how large $Time$ can be made depends on the machine, but on that one
+the answer is $0 \upto 3$ or $0 \upto 4$.
+
+The log is the component whose number of possible values grows exponentially
+with the size of $Time$. $status$ has three values, $locked$, $unlocked$ and
+$currentTime$ each have $\# Time$, and $register$ has a fixed number set by
+$Person$ and $PIN$, so enlarging $Time$ enlarges what those components contribute
+by a polynomial factor at most; but $log$, as a partial function from $Time$ to
+$Person$, can take $3^{\# Time}$ values, and a good many of them are reachable,
+because an entry can be logged at any time at which the door is locked. For one
+door with $Time == 0 \upto 6$ the log multiplies the number of reachable states
+by about ten, from 946 to 9,892.
+
+The model with the log frozen still grows quickly because there are two doors.
+Each door has its own clock, and a door that is added starts its clock at 0, so
+the two doors are independent, and the reachable states of the system are the
+pairs of reachable states of a door (counting a door's absence as one of them).
+The count for two doors is therefore the square of the count for one, which is
+$946^2 = 894{,}916$ with the log frozen at $Time == 0 \upto 6$, and about 98
+million with the log updating. Freezing the log divides the system's state space
+by about a hundred, but what remains, the clocks, lock times and registers of
+two independent doors, is still too large for the checker once $Time$ goes much
+beyond $0 \upto 3$.
+
+\medskip\noindent\textbf{[Marker: checked in \textsc{ProB} on 6\textsuperscript{th} October 2026: 88,806 states at $Time == 0 \upto 2$ with the log updating, and 10,002 at $0 \upto 2$ and 39,603 at $0 \upto 3$ with it frozen; at $0 \upto 6$ with the log frozen it had not finished after ten minutes (137,515 of 267,760 states processed). The figures for $0 \upto 4$ and $0 \upto 6$ are from an exact count of the same model by a separate program, which agrees with \textsc{ProB} on every run checked, allowing for the two states before initialisation; the timings are estimates from the rate observed.]}
+}
+
+\end{subquestions}
+
+\end{questions}
+
+% ---------------------------------------------------------------------------
+\section*{Viva \hfill\normalsize[100 marks $=$ 80\% of CW3B]}
+% ---------------------------------------------------------------------------
+
+This is the assessed component. Every student is examined individually, at the
+computer, with \textsc{ProB} open and their own submitted model loaded.
+
+\paragraph{Format.}
+About 15 minutes, one-to-one with an examiner. You bring the files you submitted
+and nothing else, \ie\ no notes, no phone and no AI. The examiner will:
+\begin{itemize}
+  \item ask you to reproduce a result from your write-up live, for instance to
+        show a state in which $SysTick$ is not enabled and say why;
+  \item make a change to your framing schema and ask you to predict its effect
+        before running it;
+  \item add a system-level invariant and ask you what has just happened to your
+        preconditions;
+  \item ask you to promote an operation you have not promoted before, at the
+        keyboard.
+\end{itemize}
+You are examined only on your submitted model.
+
+\paragraph{Marking rubric.} The viva is marked out of 100 across four criteria:
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{5.4cm}c p{6.3cm}@{}}
+\hline
+\textbf{Criterion} & \textbf{Marks} & \textbf{What earns high marks}\\
+\hline
+Command of promotion & 30 &
+You can say what each predicate of the framing schema does, what the existential
+hides and why, and how an invariant on the system state changes the
+preconditions of promoted operations.\\
+Conceptual understanding & 30 &
+Signatures, schema composition, preconditions of promoted operations, and the
+difference between what the semantics licenses and what the tool does.\\
+Live change under variation & 25 &
+Asked to promote something new, or to add an invariant and work out the
+consequences, you do it correctly on the spot and predict before running.\\
+Tool fluency \& reading output & 15 &
+You drive \textsc{ProB} confidently and read the state, enabled-operations and
+history views accurately.\\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent Indicative bands (applied per criterion): \textbf{80--100} drives the
+tool and explains fluently, unprompted; \textbf{60--79} sound, needs some
+prompting; \textbf{40--59} can follow but cannot lead; \textbf{0--39} cannot
+operate or account for the submitted model.
+
+\end{document}
