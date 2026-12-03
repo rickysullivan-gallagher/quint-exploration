@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.local
+
+# Agent tool local settings
+.claude/settings.local.json
+
+# OS
+.DS_Store
+
+# Common deps / build output
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
