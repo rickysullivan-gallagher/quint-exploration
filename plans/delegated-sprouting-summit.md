@@ -1,6 +1,6 @@
 ---
 status: implemented
-branch: birthday-example
+branch: 001-birthday-book
 ---
 
 # Plan: Part 3: a Quint-native Birthday Book design (`specs/birthdayBookDesign.md`)
