@@ -24,7 +24,7 @@ Generated file: `specs/birthdayBookGapsFixed.qnt`. It holds two modules: `TestNa
 
 Gap 1 needs a full book: `maxEntries` (100) different names, plus one more. Quint has no way to turn a number into a string, so the names are written out once, in their own module, which `BirthdayBookLiteral` imports.
 
-```quint specs/birthdayBookGapsFixed.qnt +=
+```quint specs/TestNames.qnt +=
 module TestNames {
     // maxEntries + 1 distinct names: enough to fill the book and try one more.
     pure val testNames: List[str] = [
@@ -66,11 +66,10 @@ It also includes `ΔBirthdayBook`. In Z, `Δ` means both the before-state and th
 
 Translating only the lines written in `AddBirthday` gives an action with no capacity check. This module defines that literal version next to the guarded one from `birthdayBook.md`.
 
-```quint specs/birthdayBookGapsFixed.qnt +=
-
+```quint specs/BirthdayBookLiteral.qnt +=
 module BirthdayBookLiteral {
-    import TestNames.*
-    import BirthdayBook(names = testNameSet, dates = Set(1, 2, 3)).* from "./birthdayBook"
+    import TestNames.* from "./TestNames"
+    import BirthdayBook(names = testNameSet, dates = Set(1, 2, 3)).* from "./BirthdayBook"
 
     <<<literal action>>>
 

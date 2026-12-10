@@ -10,7 +10,7 @@ New to Quint? [Appendix: Z to Quint](#appendix-z-to-quint) at the end maps each 
 
 Generated file: `specs/birthdayBook.qnt`. Each `<<<area>>>` is filled in by a section below.
 
-```quint specs/birthdayBook.qnt +=
+```quint specs/BirthdayBook.qnt +=
 module BirthdayBook {
 
     <<<types>>>
@@ -341,9 +341,9 @@ flowchart LR
 
 **Z source:** none. `BirthdayBook` cannot run without values for its `const`s.
 
-```quint specs/birthdayBook.qnt +=
+```quint specs/BirthdayBookInstance.qnt +=
 module BirthdayBookInstance {
-    import BirthdayBook(names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).*
+    import BirthdayBook(names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./BirthdayBook"
 }
 ```
 
@@ -364,10 +364,10 @@ Generated file: `specs/birthdayBookTests.qnt`. Run with `make test SPEC=birthday
 
 The tests module supplies `names` and `dates` the same way `BirthdayBookInstance` does.
 
-```quint specs/birthdayBookTests.qnt +=
+```quint specs/BirthdayBookTests.qnt +=
 module BirthdayBookTests {
 
-    import BirthdayBook(names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./birthdayBook"
+    import BirthdayBook(names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./BirthdayBook"
 
     <<<tests>>>
 

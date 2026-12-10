@@ -17,7 +17,7 @@ The [From the Z](#from-the-z) section at the end maps each part of the Z to wher
 
 Generated file: `specs/birthdayBookDesign.qnt`. Each `<<<area>>>` is filled in by a section below.
 
-```quint specs/birthdayBookDesign.qnt +=
+```quint specs/BirthdayBookDesign.qnt +=
 module BirthdayBookDesign {
 
     <<<types>>>
@@ -184,14 +184,15 @@ Each box is a group of states: every book with that many names (0, 1 to `maxEntr
 
 ## Instances
 
-```quint specs/birthdayBookDesign.qnt +=
-
+```quint specs/BirthdayBookSmall.qnt +=
 module BirthdayBookSmall {
-    import BirthdayBookDesign(maxEntries = 2, names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).*
+    import BirthdayBookDesign(maxEntries = 2, names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./BirthdayBookDesign"
 }
+```
 
+```quint specs/BirthdayBookZ.qnt +=
 module BirthdayBookZ {
-    import BirthdayBookDesign(maxEntries = 100, names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).*
+    import BirthdayBookDesign(maxEntries = 100, names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./BirthdayBookDesign"
 }
 ```
 
@@ -206,10 +207,10 @@ module BirthdayBookZ {
 
 Generated file: `specs/birthdayBookDesignTests.qnt`. Run with `make test SPEC=birthdayBookDesign`. The tests use the values of `BirthdayBookSmall`, so two adds fill the book.
 
-```quint specs/birthdayBookDesignTests.qnt +=
+```quint specs/BirthdayBookDesignTests.qnt +=
 module BirthdayBookDesignTests {
 
-    import BirthdayBookDesign(maxEntries = 2, names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./birthdayBookDesign"
+    import BirthdayBookDesign(maxEntries = 2, names = Set("Alice", "Bob", "Charlie"), dates = Set(1, 2, 3)).* from "./BirthdayBookDesign"
 
     <<<tests>>>
 
