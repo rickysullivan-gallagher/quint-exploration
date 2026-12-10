@@ -2,15 +2,15 @@
 
 This document explains the gaps found while translating the Birthday Book Z specification (`docs/newbirthdayBookCW2.tex`) into Quint. Each gap is shown in runnable Quint, with what Quint reveals and how the gap is fixed, or why it can't be.
 
-It builds on `birthdayBook.md`, the faithful translation, and assumes you have read it. The Quint here imports the `BirthdayBook` module from that file, so it always uses the same definitions.
+It builds on `BirthdayBook.md`, the faithful translation, and assumes you have read it. The Quint here imports the `BirthdayBook` module from that file, so it always uses the same definitions.
 
-[`birthdayBookDesign.md`](birthdayBookDesign.md) goes one step further: a standalone Quint design of the same birthday book that builds in the fixes for Gaps 1 and 2.
+[`BirthdayBookDesign.md`](BirthdayBookDesign.md) goes one step further: a standalone Quint design of the same birthday book that builds in the fixes for Gaps 1 and 2.
 
 ## Summary
 
 | Gap | Kind | Fixed by |
 |---|---|---|
-| [1. The hidden capacity precondition](#gap-1-the-hidden-capacity-precondition) | Hidden in the Z | An explicit guard in `addBirthday` (already in `birthdayBook.md`) |
+| [1. The hidden capacity precondition](#gap-1-the-hidden-capacity-precondition) | Hidden in the Z | An explicit guard in `addBirthday` (already in `BirthdayBook.md`) |
 | [2. What random simulation can't find](#gap-2-what-random-simulation-cant-find) | Tool limit | Written tests that reach the state directly |
 | [3. Smaller differences](#3-smaller-differences) | Notation and checking | Nothing to fix: worth knowing |
 
@@ -20,11 +20,11 @@ It builds on `birthdayBook.md`, the faithful translation, and assumes you have r
 
 ## Shared test names
 
-Generated file: `specs/birthdayBookGapsFixed.qnt`. It holds two modules: `TestNames` and `BirthdayBookLiteral` (Gaps 1 and 2).
+Generated files: `specs/TestNames.qnt` and `specs/BirthdayBookLiteral.qnt` (Gaps 1 and 2), one module each.
 
 Gap 1 needs a full book: `maxEntries` (100) different names, plus one more. Quint has no way to turn a number into a string, so the names are written out once, in their own module, which `BirthdayBookLiteral` imports.
 
-```quint specs/birthdayBookGapsFixed.qnt +=
+```quint specs/TestNames.qnt +=
 module TestNames {
     // maxEntries + 1 distinct names: enough to fill the book and try one more.
     pure val testNames: List[str] = [
@@ -48,7 +48,7 @@ module TestNames {
 
 - `testNames` is a list, so a test can pick the name for step `i` with `testNames[i]`.
 - `testNameSet` turns the list into a set with `foldl`, which visits each element in order and adds it to the result.
-- `birthdayBook.md` has its own copy of this list in its tests. A module in one generated file cannot be imported by another spec's tests without making the two specs depend on each other, so the list is repeated.
+- `BirthdayBook.md` has its own copy of this list in its tests. A module in one generated file cannot be imported by another spec's tests without making the two specs depend on each other, so the list is repeated.
 
 ## Gap 1: The hidden capacity precondition
 
@@ -64,13 +64,12 @@ It also includes `ΔBirthdayBook`. In Z, `Δ` means both the before-state and th
 
 ### What a literal translation does
 
-Translating only the lines written in `AddBirthday` gives an action with no capacity check. This module defines that literal version next to the guarded one from `birthdayBook.md`.
+Translating only the lines written in `AddBirthday` gives an action with no capacity check. This module defines that literal version next to the guarded one from `BirthdayBook.md`.
 
-```quint specs/birthdayBookGapsFixed.qnt +=
-
+```quint specs/BirthdayBookLiteral.qnt +=
 module BirthdayBookLiteral {
-    import TestNames.*
-    import BirthdayBook(names = testNameSet, dates = Set(1, 2, 3)).* from "./birthdayBook"
+    import TestNames.* from "./TestNames"
+    import BirthdayBook(names = testNameSet, dates = Set(1, 2, 3)).* from "./BirthdayBook"
 
     <<<literal action>>>
 
@@ -93,7 +92,7 @@ action addBirthdayLiteral(name: NAME, date: DATE): bool = all {
 }
 ```
 
-Compared with `addBirthday` in `birthdayBook.md`, the only difference is the missing line `known.size() < maxEntries`.
+Compared with `addBirthday` in `BirthdayBook.md`, the only difference is the missing line `known.size() < maxEntries`.
 
 ### What Quint shows
 
@@ -140,7 +139,7 @@ run literalOverfillsTest = {
         })
 }
 
-/// The guarded addBirthday from birthdayBook.md refuses the 101st name.
+/// The guarded addBirthday from BirthdayBook.md refuses the 101st name.
 run guardedRefusesTest = {
     init
         .then(maxEntries.reps(i => addBirthday(testNames[i], 1)))
@@ -156,7 +155,7 @@ run guardedRefusesTest = {
 
 ### The fix
 
-The fix is the guard `known.size() < maxEntries` in `addBirthday`, already part of `birthdayBook.md` (see its `addBirthday` notes). It does not change the Z's meaning. It writes down the precondition the Z implies, because Quint has no implicit preconditions: an action's only preconditions are the guards written in it.
+The fix is the guard `known.size() < maxEntries` in `addBirthday`, already part of `BirthdayBook.md` (see its `addBirthday` notes). It does not change the Z's meaning. It writes down the precondition the Z implies, because Quint has no implicit preconditions: an action's only preconditions are the guards written in it.
 
 The gap is in the Z's presentation, not its correctness. The Z is right. But the rule that the book refuses a 101st name appears nowhere in `AddBirthday`, and a literal translation silently drops it.
 
@@ -164,7 +163,7 @@ The gap is in the Z's presentation, not its correctness. The Z is right. But the
 
 ### The problem
 
-`literalOverfillsTest` proves the literal translation has a bug. The next question is whether random simulation, the main way `birthdayBook.md` is checked, would have found it.
+`literalOverfillsTest` proves the literal translation has a bug. The next question is whether random simulation, the main way `BirthdayBook.md` is checked, would have found it.
 
 This step uses the literal action, with the same 101 names, and an observation that the book can be full:
 
@@ -185,7 +184,7 @@ observation bookFull = known.size() == maxEntries
 
 ### What Quint shows
 
-`make check SPEC=birthdayBookGapsFixed` runs this module with `stepLiteral` and 300 steps per trace. That is long enough for a trace to fill the book and overfill it: 101 adds would do it. The result of one run, 10,000 traces:
+`make check SPEC=BirthdayBookGapsFixed` runs this module with `stepLiteral` and 300 steps per trace. That is long enough for a trace to fill the book and overfill it: 101 adds would do it. The result of one run, 10,000 traces:
 
 ```
 [warning] No violation found, but no trace reached bookFull
@@ -206,11 +205,11 @@ Every trace ran all 300 steps, and none reached a full book. The model has a rea
 
 The fix is a written test that drives the model to the state directly, as `literalOverfillsTest` does. Random simulation is good at finding behaviour nobody thought of. A written test reaches a specific state that random choices are very unlikely to reach.
 
-The same limit applies to `birthdayBook.md`: its instance has 3 names, so simulation never gets near a full book, and only its capacity tests reach one.
+The same limit applies to `BirthdayBook.md`: its instance has 3 names, so simulation never gets near a full book, and only its capacity tests reach one.
 
 A common heuristic in formal methods, the small scope hypothesis, says that most bugs show up in small instances. (No source for it in this repository: it is general background, not taken from the coursework.) Here a smaller `maxEntries` would let simulation reach a full book. But `maxEntries` is fixed at 100 by the Z, so the model keeps it and relies on tests. The heuristic is a rule of thumb, not a guarantee.
 
-[`birthdayBookDesign.md`](birthdayBookDesign.md) is not bound by the Z's value. It makes `maxEntries` a `const`, and its instance with `maxEntries = 2` reaches a full book in most simulation runs. Remove its capacity guard and simulation finds the violation almost immediately.
+[`BirthdayBookDesign.md`](BirthdayBookDesign.md) is not bound by the Z's value. It makes `maxEntries` a `const`, and its instance with `maxEntries = 2` reaches a full book in most simulation runs. Remove its capacity guard and simulation finds the violation almost immediately.
 
 ## 3. Smaller differences
 
