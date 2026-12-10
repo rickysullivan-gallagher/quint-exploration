@@ -11,7 +11,13 @@
       "extensions": [
         "informal.quint-vscode",
         "bierner.markdown-mermaid"
-      ]
+      ],
+      "settings": {
+        "workbench.startupEditor": "readme"
+      }
+    },
+    "codespaces": {
+      "openFiles": ["README.md"]
     }
   }
 }
