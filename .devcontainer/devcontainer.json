@@ -1,0 +1,17 @@
+{
+  "name": "quint-exploration",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
+    "ghcr.io/devcontainers/features/go:1": { "version": "1.24" }
+  },
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "informal.quint-vscode",
+        "bierner.markdown-mermaid"
+      ]
+    }
+  }
+}
