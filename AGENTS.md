@@ -33,7 +33,6 @@ A reference spec opens with a Module outline: one file fence of `<<<area>>>` pla
 
 - Branches: `NNN-feature-name`, numbered after the highest existing branch.
 - Commits: a type prefix (`feat:`, `docs:`, `build:`, `refactor:`, `chore:`), then a short sentence saying what changed.
-- Plans: an approved plan lives in `plans/` with `status: proposed` and `branch:` in its front matter. Set `status: implemented` and commit it when the work is done.
 - Keep each PR to one purpose. Never push to `main`.
 
 ## Guidelines
