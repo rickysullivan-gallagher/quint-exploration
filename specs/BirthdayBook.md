@@ -2,13 +2,13 @@
 
 A Quint translation of the Birthday Book Z specification in `docs/newbirthdayBookCW2.tex`.
 
-This document is reference. Its sections follow the areas of the Quint module. Each one gives the Z it translates (file and line numbers), the Quint, and the correspondence between them. Where the Quint departs from the Z, a note states the difference. Discussion of why the differences exist, and what Quint shows that the Z does not, is in [`birthdayBookGapsFixed.md`](birthdayBookGapsFixed.md).
+This document is reference. Its sections follow the areas of the Quint module. Each one gives the Z it translates (file and line numbers), the Quint, and the correspondence between them. Where the Quint departs from the Z, a note states the difference. Discussion of why the differences exist, and what Quint shows that the Z does not, is in [`BirthdayBookGapsFixed.md`](BirthdayBookGapsFixed.md).
 
 New to Quint? [Appendix: Z to Quint](#appendix-z-to-quint) at the end maps each Z construct and symbol used here to its Quint form.
 
 ## Module outline
 
-Generated file: `specs/birthdayBook.qnt`. Each `<<<area>>>` is filled in by a section below.
+Generated file: `specs/BirthdayBook.qnt`. Each `<<<area>>>` is filled in by a section below.
 
 ```quint specs/BirthdayBook.qnt +=
 module BirthdayBook {
@@ -140,7 +140,7 @@ invariant birthdayInv = known == birthday.keys()
 
 Notes:
 
-- In Z, the predicates are part of the state schema, so every state satisfies them by definition. In Quint they are invariants: checked by simulation (`make check SPEC=birthdayBook`), not enforced.
+- In Z, the predicates are part of the state schema, so every state satisfies them by definition. In Quint they are invariants: checked by simulation (`make check SPEC=BirthdayBook`), not enforced.
 - Each is declared with the `invariant` keyword, so `quint run` checks all of them without being told which, and names any that is violated.
 - The `Invariant` schema, `∀ b0, b1 : birthday • first b0 = first b1 ⇒ second b0 = second b1`, states that no name maps to two dates. A Quint map holds one value per key, so the property holds by type and has no `val`. It is also implied in Z by the declaration `birthday : NAME ⇸ DATE`.
 
@@ -229,7 +229,7 @@ action addBirthday(name: NAME, date: DATE): bool = all {
 Notes:
 
 - `known'` is not stated in the Z. It follows from the predicate `known = dom birthday` applied to the after-state. Quint requires every `var` to be assigned, so it is written out.
-- The capacity guard has no line in `AddBirthday`. It comes from `ΔBirthdayBook`, which requires the after-state to satisfy the `BirthdayBook` predicate `#known' ≤ maxentries`. Adding a name increases `#known` by one, so the operation can only apply when `#known < maxentries`. Z leaves this precondition implicit. Quint has no implicit preconditions, so it is written as a guard. What happens if it is left out is shown in [Gap 1 of `birthdayBookGapsFixed.md`](birthdayBookGapsFixed.md#gap-1-the-hidden-capacity-precondition).
+- The capacity guard has no line in `AddBirthday`. It comes from `ΔBirthdayBook`, which requires the after-state to satisfy the `BirthdayBook` predicate `#known' ≤ maxentries`. Adding a name increases `#known` by one, so the operation can only apply when `#known < maxentries`. Z leaves this precondition implicit. Quint has no implicit preconditions, so it is written as a guard. What happens if it is left out is shown in [Gap 1 of `BirthdayBookGapsFixed.md`](BirthdayBookGapsFixed.md#gap-1-the-hidden-capacity-precondition).
 - `put` adds a new key. `set` only updates an existing key and fails on a new one.
 
 ### deleteBirthday
@@ -339,7 +339,7 @@ flowchart LR
 
 ## Instances
 
-**Z source:** none. `BirthdayBook` cannot run without values for its `const`s.
+**Z source:** none. `BirthdayBook` cannot run without values for its `const`s. Generated file: `specs/BirthdayBookInstance.qnt`.
 
 ```quint specs/BirthdayBookInstance.qnt +=
 module BirthdayBookInstance {
@@ -353,14 +353,14 @@ module BirthdayBookInstance {
 | `dates` | `Set(1, 2, 3)` |
 
 - `maxEntries` is a `pure val` and is not supplied.
-- Checked by `make check SPEC=birthdayBook` (main module `BirthdayBookInstance`, every declared invariant).
+- Checked by `make check SPEC=BirthdayBook` (file `specs/BirthdayBookInstance.qnt`, every declared invariant).
 - With 3 names and `maxEntries` = 100, this instance can never fill the book. The capacity guard in `addBirthday` is always true here, and `capacityInv` cannot fail. The capacity limit is exercised by [Tests](#tests) instead.
 
 ## Tests
 
 **Z source:** none directly. Each test checks one claim the Z makes: an operation's effect, or that its precondition refuses the operation when false.
 
-Generated file: `specs/birthdayBookTests.qnt`. Run with `make test SPEC=birthdayBook`. `quint test` runs the definitions whose names end in `Test`.
+Generated file: `specs/BirthdayBookTests.qnt`. Run with `make test SPEC=BirthdayBook`. `quint test` runs the definitions whose names end in `Test`.
 
 The tests module supplies `names` and `dates` the same way `BirthdayBookInstance` does.
 

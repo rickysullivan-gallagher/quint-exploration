@@ -2,7 +2,7 @@
 
 A birthday book specified directly in Quint. It keeps every idea of the Birthday Book Z specification (`docs/newbirthdayBookCW2.tex`): a book of names and dates, a capacity limit, and add and delete operations with the same preconditions. It is designed the way you would write it in Quint from scratch, not translated line by line.
 
-This document is reference. It stands on its own: it does not import [`birthdayBook.md`](birthdayBook.md) (the faithful translation) or [`birthdayBookGapsFixed.md`](birthdayBookGapsFixed.md) (the gaps between the Z and Quint).
+This document is reference. It stands on its own: it does not import [`BirthdayBook.md`](BirthdayBook.md) (the faithful translation) or [`BirthdayBookGapsFixed.md`](BirthdayBookGapsFixed.md) (the gaps between the Z and Quint).
 
 | Choice | Faithful translation | This design |
 |---|---|---|
@@ -15,7 +15,7 @@ The [From the Z](#from-the-z) section at the end maps each part of the Z to wher
 
 ## Module outline
 
-Generated file: `specs/birthdayBookDesign.qnt`. Each `<<<area>>>` is filled in by a section below.
+Generated file: `specs/BirthdayBookDesign.qnt`. Each `<<<area>>>` is filled in by a section below.
 
 ```quint specs/BirthdayBookDesign.qnt +=
 module BirthdayBookDesign {
@@ -201,11 +201,11 @@ module BirthdayBookZ {
 | `BirthdayBookSmall` | 2 | Simulation. With more names than slots, the book fills. |
 | `BirthdayBookZ` | 100 | The Z's value. With 3 names it can never fill, so `bookFull` is never reached and `quint run` warns. |
 
-`make check SPEC=birthdayBookDesign` runs `BirthdayBookSmall`. Add `MAIN=BirthdayBookZ` for the Z-sized instance.
+Generated files: `specs/BirthdayBookSmall.qnt` and `specs/BirthdayBookZ.qnt`, one instance each. `make check SPEC=BirthdayBookDesign` runs `BirthdayBookSmall`. Add `MAIN=BirthdayBookZ` for the Z-sized instance.
 
 ## Tests
 
-Generated file: `specs/birthdayBookDesignTests.qnt`. Run with `make test SPEC=birthdayBookDesign`. The tests use the values of `BirthdayBookSmall`, so two adds fill the book.
+Generated file: `specs/BirthdayBookDesignTests.qnt`. Run with `make test SPEC=BirthdayBookDesign`. The tests use the values of `BirthdayBookSmall`, so two adds fill the book.
 
 ```quint specs/BirthdayBookDesignTests.qnt +=
 module BirthdayBookDesignTests {
