@@ -1,51 +1,79 @@
 # quint-exploration
 
-Exploring Quint as a way to re-express Z specifications as executable models. The worked example is the Birthday Book (`docs/newbirthdayBookCW2.tex`). The COMPX554 Coursework 3 Security System (`docs/cw3a.tex`, `docs/cw3b.tex`) is reference material, not yet modelled.
+Can a Z specification become a Quint model you can run? This repository tries it on one small example: the Birthday Book (`docs/newbirthdayBookCW2.tex`).
+
+Z describes a system with sets and schemas. [Quint](https://quint.sh) is a specification language with a simulator and a test runner, so a Quint model can be run and tested as well as read. The series below shows what carries over from the Z, where the two differ, and what a model designed for Quint looks like.
 
 ## The Birthday Book series
 
-Read in order. Each spec is literate Markdown: the prose and the Quint live together, and `make tangle` extracts the code.
+Read the parts in order. Each one is literate Markdown: the explanation and the Quint code are in the same file.
 
-| Part | Doc | What it is |
+| Part | Spec | What it shows |
 |---|---|---|
-| 1 | [`specs/BirthdayBook.md`](specs/BirthdayBook.md) | A faithful translation of the Z: each section quotes the Z it translates. |
-| 2 | [`specs/BirthdayBookGapsFixed.md`](specs/BirthdayBookGapsFixed.md) | The gaps between the Z and Quint, shown in runnable Quint. |
+| 1 | [`specs/BirthdayBook.md`](specs/BirthdayBook.md) | A faithful translation. Each section quotes the Z it translates. |
+| 2 | [`specs/BirthdayBookGapsFixed.md`](specs/BirthdayBookGapsFixed.md) | Where the Z and Quint differ, and how each gap is closed, in runnable Quint. |
 | 3 | [`specs/BirthdayBookDesign.md`](specs/BirthdayBookDesign.md) | The same birthday book, designed the Quint way from scratch. |
 
 ## Getting started
 
 ### In a Codespace
 
-On GitHub, choose **Code → Codespaces → Create codespace on main**. The dev container (`.devcontainer/`) installs Quint, lmt and `fswatch`, then runs `make typecheck` and `make test` to check the setup. When the terminal is ready, run the commands below. Any tool that supports the Dev Container spec works the same way.
+On GitHub, choose **Code → Codespaces → Create codespace on main**. The dev container (`.devcontainer/`) installs the tools, then runs `make typecheck` and `make test` to prove they work. When the terminal is ready, try the commands below. Any editor that supports dev containers works the same way.
 
 ### On your own machine
 
-You need:
+Install:
 
-- [Quint](https://quint.sh) (0.35 or later) on your `PATH`
-- [lmt](https://github.com/driusan/lmt), which extracts code from the Markdown specs
+- [Quint](https://quint.sh) 0.35 or later, on your `PATH`
+- [lmt](https://github.com/driusan/lmt), which extracts the code from the Markdown specs
+- `make`
 - `fswatch`, only for `make watch`
 
-### Commands
+## Commands
+
+Edit the Markdown, never the `.qnt` files. Each check extracts the `.qnt` files from `specs/*.md` first. Add `SPEC=<Name>` to work on one spec, for example `SPEC=BirthdayBook`.
+
+Check a change, cheapest first:
 
 ```sh
-make typecheck                  # extract and typecheck every spec
+make typecheck                  # extract, then typecheck every spec
 make test                       # run every spec's tests
-make check SPEC=BirthdayBook    # random simulation, checking invariants and observations
-make help                       # every target
+make check SPEC=BirthdayBook    # random runs of one spec, checking its invariants and observations
+```
+
+Tests run scenarios someone wrote. `make check` tries random runs nobody wrote, but only a sample of them: a pass is evidence, not proof. [Part 1](specs/BirthdayBook.md#observations) explains invariants and observations, and [Part 2](specs/BirthdayBookGapsFixed.md#gap-2-what-random-simulation-cant-find) shows a state random runs miss.
+
+Narrow or extend a check:
+
+```sh
+make check SPEC=BirthdayBook INV=capacityInv            # check only this invariant
+make check SPEC=BirthdayBookDesign MAIN=BirthdayBookZ   # check another instance of the spec
+make check SPEC=BirthdayBook MAX_STEPS=50               # longer runs (Quint's default is 20); INIT=, STEP= and MAX_SAMPLES= work the same way
+```
+
+The Makefile gives some specs a default instance, step or run length. A value on the command line overrides it.
+
+The other targets:
+
+```sh
+make                                          # same as make tangle
+make tangle                                   # extract the .qnt files, no checks
+make parse                                    # extract, then parse and resolve names
+make run                                      # random runs of every spec, checking invariants, with Quint's default step and length
+make watch                                    # re-extract whenever a spec changes (Ctrl-C to stop)
+make watch WATCH_TARGETS="tangle typecheck"   # rerun more targets on each change
+make clean                                    # delete the generated .qnt files
+make help                                     # list the targets
 ```
 
 ## Repository layout
 
 | Path | What it holds |
 |---|---|
-| `specs/*.md` | The literate specs: the source of truth. |
-| `specs/*.qnt` | Generated by `make tangle`, one module per file, named after the module (so `quint` needs no `--main`). Git-ignored: never edit them. |
-| `docs/` | Z reference material: the Birthday Book, and the COMPX554 Coursework 3 Security System (Parts A and B). LaTeX sources (`.tex`) with compiled PDFs. |
+| `specs/*.md` | The specs, and the source of truth. |
+| `specs/*.qnt` | Generated by `make tangle`. One module per file, named after the module, so `quint` needs no `--main`. Git-ignored. |
+| `docs/` | The Z sources, as LaTeX (`.tex`) with compiled PDFs: the Birthday Book, and the COMPX554 Coursework Three Security System (Parts A and B), which is not modelled yet. |
 | `plans/` | Approved implementation plans. |
-| `.devcontainer/` | The dev container for GitHub Codespaces: installs the toolchain and smoke-tests it. |
+| `.devcontainer/` | The dev container: installs the tools and smoke-tests them. |
 | `DESIGN_PRINCIPLES.md` | Quint's design principles, tidied from the [Quint docs](https://quint.sh/docs/design-principles). |
-
-## Working with AI agents
-
-Instructions for coding agents live in [`AGENTS.md`](AGENTS.md).
+| `AGENTS.md` | Instructions for AI coding agents working in this repository. |
