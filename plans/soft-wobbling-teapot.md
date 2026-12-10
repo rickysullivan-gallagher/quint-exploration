@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: implemented
 branch: 006-pascalcase-module-files
 ---
 
